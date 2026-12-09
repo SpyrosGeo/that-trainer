@@ -1,0 +1,29 @@
+{
+  "name": "that-trainer-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "trap 'kill 0' EXIT; ../pb/pocketbase.sh serve & vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "dexie": "^4.4.7",
+    "pocketbase": "^0.29.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
