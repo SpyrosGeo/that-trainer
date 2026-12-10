@@ -10,6 +10,14 @@ import { useLive } from './useLive'
 /** Local date as `YYYY-MM-DD`. */
 export const today = () => new Date().toLocaleDateString('en-CA')
 
+/** `YYYY-MM-DD` as "Thu 10 Dec", with the year only when it is not this year. Fixed `en-GB`, as the app's copy is English. */
+export const formatDate = (iso: string) => {
+  const d = new Date(`${iso}T00:00`)
+  const options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }
+  if (d.getFullYear() !== new Date().getFullYear()) options.year = 'numeric'
+  return d.toLocaleDateString('en-GB', options)
+}
+
 const live = <T extends { deleted: boolean }>(rows: T[]) => rows.filter((r) => !r.deleted)
 
 /** Week N, the proposed Workout, the Deload switch, and the way into a Session. */
@@ -88,7 +96,7 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
         <div role="status" className="card card--notice">
           <p>
             {program.workouts.find((w) => w.id === inProgress.workoutId)?.name ?? 'A Session'} from{' '}
-            <span className="measured">{inProgress.date}</span> is in progress.
+            <span className="measured">{formatDate(inProgress.date)}</span> is in progress.
           </p>
           <div className="actions">
             <button type="button" className="btn btn--primary" onClick={() => onOpenSession(inProgress.id)}>

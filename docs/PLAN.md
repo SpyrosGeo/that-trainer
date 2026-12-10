@@ -82,6 +82,27 @@ Do them in order, with each one working before starting the next.
 7. **Export and import**: JSON of all of the User's records. Import upserts through the normal store, so the data syncs.
 8. **Deploy**: build into `pb_public/`, a systemd unit for PocketBase on the Debian VM, and the existing reverse proxy and TLS in front. Set up a daily backup of `pb_data/`.
 
+## UI/UX fixes (Hallmark audit, 2026-12-10)
+
+Plain edits in the existing Console system. After each batch: `npm run typecheck` and `npm test`, then a review. At the end: `sloplint --scope app`.
+
+- [x] **A. Bugs**
+  - `--color-accent-edge` and `--color-cool-edge` referred to themselves, so chip and Log borders fell back to the text colour.
+  - Load accepts a decimal comma (`62,5`), as locale keypads type one; `parse` is tested in `ui/Session.test.ts`.
+  - Logging a Set moves focus to the next draft's Load, so the keyboard stays up.
+- [x] **B. Session screen**
+  - A non-empty invalid input is marked `aria-invalid`, on logged and draft rows.
+  - Deleting a Set shows "Set N deleted" with Undo for 5 s; leaving the Session lets the delete stand.
+  - Hash routing (`#today`, `#history`, `#settings`, `#session/<id>`): the back gesture and a reload keep the screen.
+  - During a Session the topbar holds Back instead of the wordmark.
+  - The screen wake lock is held while a Session is open, and taken again on return to the foreground.
+  - "2 of 3" beside each Exercise name ("2 Sets" ad hoc); a Set row is a `role="group"`; the swap select leaves the `h3`.
+- [x] **C. Other screens**
+  - Dates read "Thu 10 Dec" (`en-GB`, year only when not the current one) in History, the resume notice and Last.
+  - History's empty state has a "Go to Today" button.
+  - Switch Program: the select picks, a Switch button confirms.
+  - The topbar shows "N unsynced" when changes wait to push, hidden during a Session.
+
 ## Done when
 
 - A fresh User logs in on a phone, picks a Program, sees Workout A in Week 1 with 2 Sets per Prescription, logs it offline, finishes, and sees B proposed.

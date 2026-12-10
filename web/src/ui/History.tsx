@@ -1,9 +1,10 @@
 import { programs } from '../program'
 import { db } from '../store'
+import { formatDate } from './Today'
 import { useLive } from './useLive'
 
 /** Every Session, newest date first. Opening one edits it, date included. */
-export function History({ onOpenSession }: { onOpenSession: (id: string) => void }) {
+export function History({ onOpenSession, onToday }: { onOpenSession: (id: string) => void; onToday: () => void }) {
   const data = useLive(async () => {
     const [enrollments, sessions, sets] = await Promise.all([
       db.enrollments.toArray(),
@@ -16,7 +17,17 @@ export function History({ onOpenSession }: { onOpenSession: (id: string) => void
   }, [])
 
   if (!data) return null
-  if (!data.sessions.length) return <p className="muted">No Sessions yet. Start one from Today.</p>
+  if (!data.sessions.length)
+    return (
+      <section className="screen">
+        <p className="muted">No Sessions yet. Start one from Today.</p>
+        <div className="actions">
+          <button type="button" className="btn btn--primary" onClick={onToday}>
+            Go to Today
+          </button>
+        </div>
+      </section>
+    )
 
   return (
     <section className="screen">
@@ -33,7 +44,7 @@ export function History({ onOpenSession }: { onOpenSession: (id: string) => void
                   {workout?.name ?? s.workoutId}
                   <br />
                   <small>
-                    <span className="measured">{s.date}</span>, {count} {count === 1 ? 'Set' : 'Sets'}
+                    <span className="measured">{formatDate(s.date)}</span>, {count} {count === 1 ? 'Set' : 'Sets'}
                   </small>
                 </span>
                 <span className="chips">

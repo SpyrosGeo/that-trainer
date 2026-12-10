@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { lastPerformance, progressionHint, type Records } from '../domain/history'
 import { phaseFor, proposedSetCount } from '../domain/sets'
 import type { CustomExercise, LoggedSet, Session as SessionRecord } from '../domain/types'
 import { programWeek } from '../domain/week'
 import { exercises, programs, type Exercise, type ExerciseId, type Phase, type Prescription } from '../program'
 import { db, newId, remove, save } from '../store'
+import { formatDate } from './Today'
 import { useLive } from './useLive'
 
 const live = <T extends { deleted: boolean }>(rows: T[]) => rows.filter((r) => !r.deleted)
@@ -14,6 +15,13 @@ const catalog = Object.entries(exercises) as [ExerciseId, (typeof exercises)[Exe
 export function Session({ user, sessionId, onClose }: { user: string; sessionId: string; onClose: () => void }) {
   const [choice, setChoice] = useState<Record<string, string>>({})
   const [added, setAdded] = useState<string[]>([])
+  const [undo, setUndo] = useState<{ set: LoggedSet; n: number }>()
+  useWakeLock()
+  useEffect(() => {
+    if (!undo) return
+    const timer = setTimeout(() => setUndo(undefined), 5000)
+    return () => clearTimeout(timer)
+  }, [undo])
   const data = useLive(async () => {
     const [enrollments, sessions, sets, customs] = await Promise.all([
       db.enrollments.toArray(),
@@ -33,11 +41,6 @@ export function Session({ user, sessionId, onClose }: { user: string; sessionId:
     return (
       <div className="card card--notice">
         <p>This Session no longer exists.</p>
-        <div className="actions">
-          <button type="button" className="btn" onClick={onClose}>
-            Back
-          </button>
-        </div>
       </div>
     )
 
@@ -72,6 +75,10 @@ export function Session({ user, sessionId, onClose }: { user: string; sessionId:
       customs={data.customs}
       nextOrder={nextOrder}
       onSwap={prescription && ((id) => setChoice({ ...choice, [prescription.id]: id }))}
+      onDelete={(set, n) => {
+        remove(db, 'sets', set.id)
+        setUndo({ set, n })
+      }}
     />
   )
 
@@ -86,11 +93,6 @@ export function Session({ user, sessionId, onClose }: { user: string; sessionId:
   return (
     <section className="screen">
       <div className="session-head">
-        <div>
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            Back
-          </button>
-        </div>
         <h1>{workout.name}</h1>
         <div className="status-line">
           <label className="field">
@@ -124,6 +126,23 @@ export function Session({ user, sessionId, onClose }: { user: string; sessionId:
       <AddExercise user={user} customs={data.customs} onAdd={(id) => setAdded([...added, id])} />
 
       <div className="actionbar">
+        <div role="status" className="undo">
+          {undo && (
+            <>
+              <span>Set {undo.n} deleted</span>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={() => {
+                  save(db, 'sets', undo.set, user)
+                  setUndo(undefined)
+                }}
+              >
+                Undo
+              </button>
+            </>
+          )}
+        </div>
         {session.status === 'in_progress' ? (
           <button type="button" className="btn btn--primary btn--block" onClick={finish}>
             Finish
@@ -153,12 +172,14 @@ function ExerciseBlock(props: {
   customs: readonly CustomExercise[]
   nextOrder: () => number
   onSwap?: (exerciseId: string) => void
+  onDelete: (set: LoggedSet, n: number) => void
 }) {
   const { user, sessionId, exerciseId, prescription, sets, history, customs } = props
   const [extra, setExtra] = useState(0)
   const exercise: Exercise | undefined = exercises[exerciseId as ExerciseId]
   const last = lastPerformance(exerciseId, history)
   const drafts = Math.max(0, props.proposed - sets.length) + extra
+  const swappable = !!props.onSwap && !sets.length
 
   const log = async (values: SetValues) => {
     const set = { id: newId(), session: sessionId, exerciseId, prescriptionId: prescription?.id ?? '', order: props.nextOrder() }
@@ -169,13 +190,15 @@ function ExerciseBlock(props: {
   return (
     <div className="card block">
       <div className="block-head">
-        <h3>
-          {props.onSwap && !sets.length ? (
-            <ExerciseSelect value={exerciseId} preferred={prescription!.exercises} customs={customs} onChange={props.onSwap} />
-          ) : (
-            nameOf(exerciseId, customs)
+        <div className="block-title">
+          <h3 className={swappable ? 'visually-hidden' : undefined}>{nameOf(exerciseId, customs)}</h3>
+          {swappable && (
+            <ExerciseSelect value={exerciseId} preferred={prescription!.exercises} customs={customs} onChange={props.onSwap!} />
           )}
-        </h3>
+          <span className="measured muted">
+            {prescription ? `${sets.length} of ${props.proposed}` : `${sets.length} ${sets.length === 1 ? 'Set' : 'Sets'}`}
+          </span>
+        </div>
         <small>
           {exercise && `${exercise.repRange[0]} to ${exercise.repRange[1]} reps, RIR ${props.phase.rir[exercise.kind]}`}
           {exercise?.bodyweight && ', Load is added weight'}
@@ -185,7 +208,7 @@ function ExerciseBlock(props: {
           <span className="muted">Last </span>
           {last ? (
             <span className="measured record">
-              {last.sets.map((s) => `${s.load}×${s.reps}`).join('  ')} <span className="muted">{last.session.date}</span>
+              {last.sets.map((s) => `${s.load}×${s.reps}`).join('  ')} <span className="muted">{formatDate(last.session.date)}</span>
             </span>
           ) : (
             <span className="muted">none</span>
@@ -211,7 +234,7 @@ function ExerciseBlock(props: {
             n={i + 1}
             initial={s}
             onSave={(v) => save(db, 'sets', { ...s, ...v }, user)}
-            onDelete={() => remove(db, 'sets', s.id)}
+            onDelete={() => props.onDelete(s, i + 1)}
           />
         ))}
         {Array.from({ length: drafts }, (_, i) => {
@@ -237,16 +260,27 @@ function ExerciseBlock(props: {
 
 type SetValues = Pick<LoggedSet, 'load' | 'reps' | 'rir'>
 
-const parse = (load: string, reps: string, rir: string): SetValues | undefined => {
-  const values = { load: Number(load), reps: Number(reps), rir: rir.trim() === '' ? null : Number(rir) }
-  const ok =
-    load.trim() !== '' &&
-    values.load >= 0 &&
-    Number.isInteger(values.reps) &&
-    values.reps >= 1 &&
-    (values.rir === null || (Number.isInteger(values.rir) && values.rir >= 0))
-  return ok ? values : undefined
+/** Reads a Set's inputs; undefined when invalid. A decimal comma is accepted, as locale keypads type one. */
+export const parse = (load: string, reps: string, rir: string): SetValues | undefined => {
+  const values = { load: loadOf(load), reps: repsOf(reps), rir: rirOf(rir) }
+  return values.load === undefined || values.reps === undefined || values.rir === undefined ? undefined : (values as SetValues)
 }
+
+// Each returns undefined when its input is invalid.
+const loadOf = (v: string) => {
+  const n = Number(v.replace(',', '.'))
+  return v.trim() !== '' && n >= 0 ? n : undefined
+}
+const repsOf = (v: string) => {
+  const n = Number(v)
+  return Number.isInteger(n) && n >= 1 ? n : undefined
+}
+const rirOf = (v: string) => {
+  const n = Number(v)
+  return v.trim() === '' ? null : Number.isInteger(n) && n >= 0 ? n : undefined
+}
+/** Typed but unusable, so it is flagged; an empty input is not. */
+const invalid = (v: string, of: (v: string) => unknown) => v.trim() !== '' && of(v) === undefined
 
 /** A logged Set saves on blur; a draft (no `onDelete`) is saved with Log. */
 function SetRow({ n, initial, onSave, onDelete }: { n: number; initial?: SetValues; onSave: (v: SetValues) => void; onDelete?: () => void }) {
@@ -258,21 +292,52 @@ function SetRow({ n, initial, onSave, onDelete }: { n: number; initial?: SetValu
   const commit = () => onDelete && changed && onSave(values)
 
   return (
-    <p className={onDelete ? 'set-row set-row--logged' : 'set-row set-row--draft'} onBlur={commit}>
+    <div role="group" aria-label={`Set ${n}`} className={onDelete ? 'set-row set-row--logged' : 'set-row set-row--draft'} onBlur={commit}>
       <span className="n">{n}</span>
-      <input className="input" aria-label={`Set ${n} Load (kg)`} inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} />
-      <input className="input" aria-label={`Set ${n} Reps`} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} />
-      <input className="input" aria-label={`Set ${n} RIR (optional)`} inputMode="numeric" value={rir} onChange={(e) => setRir(e.target.value)} />
+      <input
+        className="input"
+        aria-label={`Set ${n} Load (kg)`}
+        aria-invalid={invalid(load, loadOf)}
+        inputMode="decimal"
+        value={load}
+        onChange={(e) => setLoad(e.target.value)}
+      />
+      <input
+        className="input"
+        aria-label={`Set ${n} Reps`}
+        aria-invalid={invalid(reps, repsOf)}
+        inputMode="numeric"
+        value={reps}
+        onChange={(e) => setReps(e.target.value)}
+      />
+      <input
+        className="input"
+        aria-label={`Set ${n} RIR (optional)`}
+        aria-invalid={invalid(rir, rirOf)}
+        inputMode="numeric"
+        value={rir}
+        onChange={(e) => setRir(e.target.value)}
+      />
       {onDelete ? (
         <button type="button" className="btn btn--ghost btn--icon" aria-label={`Delete Set ${n}`} onClick={onDelete}>
           ✕
         </button>
       ) : (
-        <button type="button" className="btn btn--icon log" disabled={!values} onClick={() => values && onSave(values)}>
+        <button
+          type="button"
+          className="btn btn--icon log"
+          disabled={!values}
+          onClick={(e) => {
+            if (!values) return
+            onSave(values)
+            // Drafts keep their keys when one is logged, so the next row's input survives the re-render.
+            e.currentTarget.parentElement?.nextElementSibling?.querySelector('input')?.focus()
+          }}
+        >
           Log
         </button>
       )}
-    </p>
+    </div>
   )
 }
 
@@ -356,4 +421,29 @@ function AddExercise({ user, customs, onAdd }: { user: string; customs: readonly
       </div>
     </details>
   )
+}
+
+/** Keeps the screen on while mounted, taking the lock again when the app returns to the foreground. */
+function useWakeLock() {
+  useEffect(() => {
+    let lock: WakeLockSentinel | undefined
+    let done = false
+    const take = () => {
+      if (document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return
+      navigator.wakeLock.request('screen').then(
+        (l) => {
+          if (done) l.release()
+          else lock = l
+        },
+        (e) => console.warn('wake lock refused', e),
+      )
+    }
+    take()
+    document.addEventListener('visibilitychange', take)
+    return () => {
+      done = true
+      document.removeEventListener('visibilitychange', take)
+      lock?.release()
+    }
+  }, [])
 }

@@ -8,6 +8,7 @@ import { useLive } from './useLive'
 /** Enrollment start date, new Enrollment, switch Program, and logout. */
 export function Settings({ user, email }: { user: string; email: string }) {
   const [picking, setPicking] = useState(false)
+  const [target, setTarget] = useState('')
   const data = useLive(async () => {
     const enrollment = currentEnrollment((await db.enrollments.toArray()).filter((e) => !e.deleted))
     const inProgress = (await db.sessions.toArray()).some((s) => !s.deleted && s.status === 'in_progress')
@@ -32,6 +33,7 @@ export function Settings({ user, email }: { user: string; email: string }) {
     if (!confirm(`Switch to ${target.name}? The Program Week carries on and the Rotation restarts at ${target.workouts[0].name}.`))
       return
     save(db, 'enrollments', switchProgram(enrollment, programId, newId(), new Date().toISOString()), user)
+    setTarget('')
   }
 
   return (
@@ -55,16 +57,21 @@ export function Settings({ user, email }: { user: string; email: string }) {
             <p className="muted">Finish or discard the Session in progress before switching Program or starting a new Enrollment.</p>
           ) : (
             <>
-              <select className="select" aria-label="Switch Program" value="" onChange={(e) => switchTo(e.target.value)}>
-                <option value="">Switch Program…</option>
-                {programs
-                  .filter((p) => p.id !== program.id)
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-              </select>
+              <div className="actions">
+                <select className="select" aria-label="Program to switch to" value={target} onChange={(e) => setTarget(e.target.value)}>
+                  <option value="">Switch Program to…</option>
+                  {programs
+                    .filter((p) => p.id !== program.id)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                </select>
+                <button type="button" className="btn" disabled={!target} onClick={() => switchTo(target)}>
+                  Switch
+                </button>
+              </div>
               <button type="button" className="btn btn--block" onClick={() => setPicking(true)}>
                 Start a new Enrollment
               </button>
