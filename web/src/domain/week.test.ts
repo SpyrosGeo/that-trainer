@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { programComplete, programWeek } from './week'
+import { isDeload, programComplete, programWeek } from './week'
 
 const enrollment = { startDate: '2026-12-07' }
 
@@ -25,5 +25,15 @@ describe('programComplete', () => {
   it('is false through the last week and true after it', () => {
     expect(programComplete(program, enrollment, '2027-02-28')).toBe(false)
     expect(programComplete(program, enrollment, '2027-03-01')).toBe(true)
+  })
+})
+
+describe('isDeload', () => {
+  it('is true for dates in a week switched to Deload', () => {
+    const e = { startDate: '2026-12-07', deloadWeeks: [2] }
+    expect(isDeload(e, '2026-12-13')).toBe(false)
+    expect(isDeload(e, '2026-12-14')).toBe(true)
+    expect(isDeload(e, '2026-12-20')).toBe(true)
+    expect(isDeload(e, '2026-12-21')).toBe(false)
   })
 })

@@ -19,7 +19,7 @@ One named template in a Program (e.g. A — Upper body), listing its Prescriptio
 _Avoid_: Day, training day, routine
 
 **Rotation**:
-The fixed order Workouts repeat in (A → B → C → A…). The proposed Workout is always the one after the last Completed Session, regardless of date. A new Enrollment starts at the first Workout.
+The fixed order Workouts repeat in (A → B → C → A…). The proposed Workout is always the one after the latest-dated Completed Session, whatever the weekday. A back-dated Session fills in history: it does not move the Rotation past a later-dated one. A new Enrollment starts at the first Workout.
 _Avoid_: Schedule, split
 
 **Suggested Weekday**:

@@ -41,6 +41,16 @@ describe('lastPerformance', () => {
     expect(last?.sets.map((s) => s.reps)).toEqual([13, 12])
   })
 
+  it('keeps one Prescription’s Sets when the Exercise sat under two in that Session', () => {
+    const r = records()
+    const s = log(r, '2026-12-11', 'd', 'leg-press', 'd.hack-squat', [10, 10])
+    r.sets.push({ id: 'y1', session: s.id, exerciseId: 'leg-press', prescriptionId: 'd.leg-press', order: 5, load: 80, reps: 12, rir: null })
+    expect(lastPerformance('leg-press', r, 'd.leg-press')?.sets.map((x) => x.reps)).toEqual([12])
+    expect(lastPerformance('leg-press', r, 'd.hack-squat')?.sets.map((x) => x.reps)).toEqual([10, 10])
+    // Done under another Prescription than asked: the first logged group stands in.
+    expect(lastPerformance('leg-press', r, 'b.other')?.sets.map((x) => x.reps)).toEqual([10, 10])
+  })
+
   it('is undefined for an Exercise never done', () => {
     expect(lastPerformance('leg-extension', records())).toBeUndefined()
   })

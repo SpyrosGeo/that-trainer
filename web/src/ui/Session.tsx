@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { lastPerformance, progressionHint, type Records } from '../domain/history'
 import { phaseFor, proposedSetCount } from '../domain/sets'
 import type { CustomExercise, LoggedSet, Session as SessionRecord } from '../domain/types'
-import { programWeek } from '../domain/week'
+import { isDeload, programWeek } from '../domain/week'
 import { exercises, programs, type Exercise, type ExerciseId, type Phase, type Prescription } from '../program'
 import { db, newId, remove, save, type Local } from '../store'
 import { formatDate } from './Today'
@@ -99,7 +99,7 @@ export function Session({ user, sessionId, onClose }: { user: string; sessionId:
         <div className="status-line">
           <label className="field">
             Date
-            <input className="input" type="date" required value={session.date} onChange={(e) => e.target.value && update({ date: e.target.value })} />
+            <input className="input" type="date" required value={session.date} onChange={(e) => e.target.value && update({ date: e.target.value, deload: isDeload(enrollment, e.target.value) })} />
           </label>
           <span className="actions">
             <span className="chip chip--person">Week {week}</span>
@@ -183,7 +183,7 @@ function ExerciseBlock(props: {
   const { user, sessionId, exerciseId, prescription, sets, history, customs } = props
   const [extra, setExtra] = useState(0)
   const exercise: Exercise | undefined = exercises[exerciseId as ExerciseId]
-  const last = lastPerformance(exerciseId, history)
+  const last = lastPerformance(exerciseId, history, prescription?.id ?? '')
   const drafts = Math.max(0, props.proposed - sets.length) + extra
   // Stable draft keys: logging any draft drops only its own key, so the others keep what was typed in them.
   const draftKeys = useRef<string[]>([])
@@ -223,7 +223,7 @@ function ExerciseBlock(props: {
             <span className="muted">none</span>
           )}
         </p>
-        {progressionHint(exerciseId, history) && (
+        {progressionHint(exerciseId, history, prescription?.id ?? '') && (
           <p>
             <span className="chip chip--person">Every Set hit the top of the range last time: add Load.</span>
             <Info term="progression" />

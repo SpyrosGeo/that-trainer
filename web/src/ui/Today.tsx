@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { currentEnrollment, proposedWorkout } from '../domain/enrollment'
 import { proposedSetCount } from '../domain/sets'
 import type { Enrollment } from '../domain/types'
-import { programComplete, programWeek } from '../domain/week'
+import { isDeload, programComplete, programWeek } from '../domain/week'
 import { deloadTriggers, exercises, programs } from '../program'
 import { db, newId, remove, save } from '../store'
 import { Info } from './Info'
@@ -42,20 +42,16 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
 
   const date = today()
   const week = programWeek(enrollment, date)
-  const deload = enrollment.deloadWeeks.includes(week)
+  const deload = isDeload(enrollment, date)
   const workout = proposedWorkout(program, enrollment, sessions)
   const inProgress = sessions.find((s) => s.status === 'in_progress')
 
-  const toggleDeload = () =>
-    save(
-      db,
-      'enrollments',
-      {
-        ...enrollment,
-        deloadWeeks: deload ? enrollment.deloadWeeks.filter((w) => w !== week) : [...enrollment.deloadWeeks, week],
-      },
-      user,
-    )
+  const toggleDeload = async () => {
+    const deloadWeeks = deload ? enrollment.deloadWeeks.filter((w) => w !== week) : [...enrollment.deloadWeeks, week]
+    await save(db, 'enrollments', { ...enrollment, deloadWeeks }, user)
+    // The Session in progress this week follows the switch; Completed ones keep the flag they were done under.
+    if (inProgress && programWeek(enrollment, inProgress.date) === week) await save(db, 'sessions', { ...inProgress, deload: !deload }, user)
+  }
 
   const start = async () => {
     const id = newId()
@@ -89,11 +85,16 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
       {programComplete(program, enrollment, date) && (
         <div role="status" className="card card--notice">
           <p>Program complete.</p>
-          <div className="actions">
-            <button type="button" className="btn" onClick={() => setPicking(true)}>
-              Start a new Enrollment
-            </button>
-          </div>
+          {inProgress ? (
+            // A new Enrollment would hide this Session from Today, and with it Resume and Discard.
+            <p className="muted">Finish or discard the Session in progress first.</p>
+          ) : (
+            <div className="actions">
+              <button type="button" className="btn" onClick={() => setPicking(true)}>
+                Start a new Enrollment
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -121,7 +122,8 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
         </div>
         <ul className="plan">
           {workout.prescriptions.map((p, i) => {
-            const [min, max] = exercises[p.exercises[0]].repRange
+            // Alternatives can differ ("6-8 or 8-12"); equal ranges show once.
+            const ranges = [...new Set(p.exercises.map((e) => exercises[e].repRange.join('-')))].join(' or ')
             // The second member of a Superset sits under the first without a rule between them.
             const paired = !!p.superset && workout.prescriptions[i - 1]?.superset === p.superset
             return (
@@ -131,7 +133,7 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
                   {p.superset && !paired && <span className="chip">Superset {p.superset}</span>}
                 </span>
                 <span className="measured target">
-                  {proposedSetCount(p, program.phases, week, deload)} × {min}-{max}
+                  {proposedSetCount(p, program.phases, week, deload)} × {ranges}
                 </span>
               </li>
             )

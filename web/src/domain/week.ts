@@ -10,5 +10,9 @@ const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - D
 export const programWeek = (enrollment: Pick<Enrollment, 'startDate'>, date: string) =>
   Math.max(1, Math.floor(daysBetween(enrollment.startDate, date) / 7) + 1)
 
+/** Whether `date` falls in a week the User switched to Deload. */
+export const isDeload = (enrollment: Pick<Enrollment, 'startDate' | 'deloadWeeks'>, date: string) =>
+  enrollment.deloadWeeks.includes(programWeek(enrollment, date))
+
 export const programComplete = (program: Pick<Program, 'weeks'>, enrollment: Pick<Enrollment, 'startDate'>, date: string) =>
   programWeek(enrollment, date) > program.weeks

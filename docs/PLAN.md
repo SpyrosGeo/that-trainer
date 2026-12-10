@@ -114,8 +114,8 @@ From a two-reviewer pass over the whole codebase, each finding verified. After e
   - The token is refreshed on foreground and on reconnect, and lasts 30 days; the app re-renders on `online`/`offline`, so an expired token shows Login.
   - Discard tombstones the Session and its Sets in one transaction.
   - The LWW hook lets superuser edits through and refuses an `updatedAt` more than a day ahead ("clock ahead").
-- [ ] **B. Domain**
-  - Last performance and the Progression Hint go per Prescription, falling back to any Prescription of the Exercise.
+- [x] **B. Domain**
+  - Last performance and the Progression Hint still come from the latest Session with the Exercise, in any Workout, but keep only one Prescription's Sets: the asked one's if present, else the first logged.
   - Toggling Deload updates that week's in-progress Session; a Session's date edit recomputes its Deload flag.
   - Today shows each alternative's Rep Range when they differ.
   - "Program complete" offers no new Enrollment while a Session is in progress.
