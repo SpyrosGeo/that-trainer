@@ -1,7 +1,7 @@
-# Handoff: Fat Trainer — auth done (passwords), next: screens
+# Handoff: Fat Trainer — screens done and polished, next: deploy checks, export and import
 
 ## Where things stand
-- Repo `/home/thatguy/Projects/that-trainer`: empty git repo (branch `master`), no code, nothing committed. User's rule: never commit unless explicitly asked.
+- Repo `/home/thatguy/Projects/that-trainer`, branch `main`, pushed to `origin` (`github.com:SpyrosGeo/that-trainer`). Milestones 1 to 6 are done, plus a UI restyle and a UI/UX fix pass. User's rule: never commit unless explicitly asked.
 - A grilling + domain-modeling session settled the design. User answered "yes to all" in the final round, but never explicitly confirmed the closing summary. Treat the design as accepted unless they object.
 - Source guide: `~/Downloads/3_day_body_recomposition_program.pdf` (4 pages). Read it with the Read tool.
 
@@ -74,11 +74,33 @@ Decisions taken without asking (flag them if the user objects):
 - `History.tsx`: Sessions newest first, opens one for editing. `Settings.tsx`: start date, switch Program, new Enrollment, logout.
 - 45 tests pass; typecheck passes. Screens not yet checked by hand in a browser.
 
+## UI restyle: Console theme (Hallmark), commit `d621a41`
+- Hallmark skill in `.claude/skills/hallmark/`; its build log is `.hallmark/log.json`. The design is an app screen in the dealt Console theme: dark graphite, one amber accent, Host Grotesk with Atkinson Hyperlegible Mono for measured numbers.
+- `web/src/ui/tokens.css` (theme tokens), `base.css` (Floor defaults), `app.css` (the app; its first lines are the Hallmark stamp, critique and waivers). Every colour goes through a token. Fonts are self-hosted in `web/public/fonts/`.
+- PNG icons now exist (`icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-icon`), so the Milestone 3 iOS icon gap is closed.
+- Check with `node .claude/skills/hallmark/scripts/sloplint.mjs web/src/ui/app.css web/src/ui/*.tsx --genre modern-minimal --scope app`. It is clean, with one waiver (24b, the info button's tap area).
+
+## UI/UX fixes from a Hallmark audit, commit `a0d3e29`
+The full list is ticked in `docs/PLAN.md`, § UI/UX fixes. Behaviour worth knowing:
+- Routing is in the hash (`#today`, `#history`, `#settings`, `#session/<id>`), in `App.tsx`. Opening a Session pushes a history entry; tabs replace theirs, so the back gesture goes from a Session to its tab, and from a tab out of the app. A reload on a Session falls back to Today on Back.
+- Load accepts a decimal comma. `parse` and `formatDate` are tested in `web/src/ui/Session.test.ts`.
+- Deleting a Set has a 5-second Undo (it re-saves the tombstoned record). Invalid inputs show `aria-invalid`. Logging a Set moves focus to the next draft row.
+- A Session holds the screen wake lock; this needs a secure context, so it does nothing over a plain-http LAN address.
+- Dates show as "Thu 10 Dec" (fixed `en-GB`). The topbar shows "N unsynced" while changes wait to push.
+
+## Label colours and info popovers, commit `7b4283f`
+- Colour by meaning: amber is a target to hit now (rep range, RIR target, rest, Set counts, the Week chip), cool is what was recorded (Last), green is Deload.
+- `web/src/ui/Info.tsx`: an info button that opens a native `popover` explaining one of 6 terms (RIR, Rep Range, Deload, Superset, Program Week, Progression Hint). The copy is rewritten from `GLOSSARY.md`; keep the two in step. The Reps and RIR icons show on the first Exercise only.
+
+## Testing on a phone
+- `cd web && npm run dev -- --host`, then open the printed `Network:` address on the same Wi-Fi. Open port 5173 in the firewall if needed.
+- Plain http on a LAN address is not a secure context: no wake lock, no service worker. For those, use `adb reverse tcp:5173 tcp:5173` and `http://localhost:5173` on Android, or HTTPS.
+
 ## Next session focus
 1. Before deploy: in the PocketBase admin turn on rate limits and set the trusted proxy header, turn on superuser MFA, and block or IP-restrict `/_/` at the reverse proxy. Admin creates each User with a strong unique password, `verified` on.
 2. Untested: logging in from the phone.
 3. The manual check from Milestone 4: two browser profiles, and DevTools offline mode.
-4. Check the screens by hand in a browser.
+4. Check the screens by hand on a phone, as none of the UI work has been seen rendered yet: the focus move after Log on iOS, the Undo bar over the last card, the "N unsynced" flash after each save, the info popovers.
 5. Milestone 7: export and import.
 
 ## Suggested skills
