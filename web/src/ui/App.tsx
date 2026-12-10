@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { db, logout, pb, unpushedCount } from '../store'
 import { Login } from './Login'
+import { Session } from './Session'
 import { Today } from './Today'
 
 const subscribe = (fn: () => void) => pb.authStore.onChange(fn)
@@ -25,15 +26,12 @@ function Home({ user, email }: { user: string; email: string }) {
 
   return (
     <main style={{ fontFamily: 'system-ui', padding: 16, maxWidth: 480, margin: '0 auto' }}>
-      <h1>That Trainer</h1>
+      <h1>Fat Trainer</h1>
       <p>
         {email} <button onClick={onLogout}>Log out</button>
       </p>
       {sessionId ? (
-        // shortcut: placeholder until the Session screen is built
-        <p>
-          Session {sessionId} <button onClick={() => setSessionId(undefined)}>Back</button>
-        </p>
+        <Session user={user} sessionId={sessionId} onClose={() => setSessionId(undefined)} />
       ) : (
         <Today user={user} onOpenSession={setSessionId} />
       )}

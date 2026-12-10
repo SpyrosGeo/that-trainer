@@ -1,4 +1,4 @@
-# Handoff: that-trainer — auth done (passwords), next: screens
+# Handoff: Fat Trainer — auth done (passwords), next: screens
 
 ## Where things stand
 - Repo `/home/thatguy/Projects/that-trainer`: empty git repo (branch `master`), no code, nothing committed. User's rule: never commit unless explicitly asked.

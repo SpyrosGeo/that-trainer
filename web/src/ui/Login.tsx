@@ -32,7 +32,7 @@ export function Login() {
 
   return (
     <main style={{ fontFamily: 'system-ui', padding: 16, maxWidth: 360, margin: '0 auto' }}>
-      <h1>That Trainer</h1>
+      <h1>Fat Trainer</h1>
       <form onSubmit={signIn}>
         <p>
           <label>

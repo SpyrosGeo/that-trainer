@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'That Trainer',
+        name: 'Fat Trainer',
         short_name: 'Trainer',
         description: 'Strength training log that proposes your next Workout.',
         theme_color: '#111111',

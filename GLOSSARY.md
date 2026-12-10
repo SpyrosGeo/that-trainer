@@ -1,4 +1,4 @@
-# That Trainer
+# Fat Trainer
 
 Tracks strength training against a fixed training guide: proposes the next workout, shows what was lifted last time, and records what was actually done.
 
