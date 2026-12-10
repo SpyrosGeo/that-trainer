@@ -15,10 +15,21 @@ export async function claimDevice(db: TrainerDb, userId: string) {
   })
 }
 
-/** Local records the server doesn't have yet. Logging out loses them. */
-export async function unpushedCount(db: TrainerDb) {
-  const counts = await Promise.all(collections.map((name) => db.table(name).where('dirty').equals(1).count()))
+const countDirty = async (db: TrainerDb, value: 1 | 2) => {
+  const counts = await Promise.all(collections.map((name) => db.table(name).where('dirty').equals(value).count()))
   return counts.reduce((a, b) => a + b, 0)
+}
+
+/** Records waiting to push, and records the server refused. */
+export async function syncBacklog(db: TrainerDb) {
+  const [unsynced, failed] = await Promise.all([countDirty(db, 1), countDirty(db, 2)])
+  return { unsynced, failed }
+}
+
+/** Local records the server doesn't have yet, refused ones included. Logging out loses them. */
+export async function unpushedCount(db: TrainerDb) {
+  const { unsynced, failed } = await syncBacklog(db)
+  return unsynced + failed
 }
 
 /** Logs out and wipes the local store, so the next User of this device starts clean. */

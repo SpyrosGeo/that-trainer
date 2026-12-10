@@ -65,9 +65,12 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
 
   const discard = async () => {
     if (!inProgress || !confirm('Discard this Session and the Sets logged in it?')) return
-    const sets = await db.sets.where('session').equals(inProgress.id).toArray()
-    for (const s of sets) await remove(db, 'sets', s.id)
-    await remove(db, 'sessions', inProgress.id)
+    // One transaction, so closing the app midway never leaves a half-discarded Session.
+    await db.transaction('rw', db.sets, db.sessions, async () => {
+      const sets = await db.sets.where('session').equals(inProgress.id).toArray()
+      for (const s of sets) await remove(db, 'sets', s.id)
+      await remove(db, 'sessions', inProgress.id)
+    })
   }
 
   return (

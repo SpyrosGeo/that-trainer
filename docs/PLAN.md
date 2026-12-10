@@ -103,6 +103,28 @@ Plain edits in the existing Console system. After each batch: `npm run typecheck
   - Switch Program: the select picks, a Switch button confirms.
   - The topbar shows "N unsynced" when changes wait to push, hidden during a Session.
 
+## Code review fixes (2026-12-10)
+
+From a two-reviewer pass over the whole codebase, each finding verified. After each batch: `npm run typecheck` and `npm test`, a review, then a commit (pushed once at the end).
+
+- [x] **A. Data safety**
+  - A logged Set row remounts when its record changes, so a pulled edit is never overwritten by stale inputs; a row saves once, when focus leaves it.
+  - Drafts have stable keys, so Sets can be logged in any order.
+  - A record the server rejects is marked failed (`dirty: 2`) instead of retried forever; the topbar shows "N failed to sync". Custom Exercise names are capped at 100, as on the server.
+  - The token is refreshed on foreground and on reconnect, and lasts 30 days; the app re-renders on `online`/`offline`, so an expired token shows Login.
+  - Discard tombstones the Session and its Sets in one transaction.
+  - The LWW hook lets superuser edits through and refuses an `updatedAt` more than a day ahead ("clock ahead").
+- [ ] **B. Domain**
+  - Last performance and the Progression Hint go per Prescription, falling back to any Prescription of the Exercise.
+  - Toggling Deload updates that week's in-progress Session; a Session's date edit recomputes its Deload flag.
+  - Today shows each alternative's Rep Range when they differ.
+  - "Program complete" offers no new Enrollment while a Session is in progress.
+  - GLOSSARY: the Rotation follows the latest-dated Completed Session.
+- [ ] **C. Tidy**
+  - One tombstone filter in the store; `today` and `formatDate` in `ui/date.ts`, `today()` without `en-CA`.
+  - Nits: `pocketbase.sh` cleanup, `<Session key>`, Settings naming, `db.ts` and migration comments, a `shortcut:` on the upsert.
+  - Tests: a rejected record does not block the rest, "clock ahead", per-Prescription Last, the Deload rules, `today()`.
+
 ## Done when
 
 - A fresh User logs in on a phone, picks a Program, sees Workout A in Week 1 with 2 Sets per Prescription, logs it offline, finishes, and sees B proposed.

@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { db, pb, unpushedCount } from '../store'
+import { db, pb, syncBacklog } from '../store'
 import { History } from './History'
 import { Login } from './Login'
 import { Session } from './Session'
@@ -7,8 +7,20 @@ import { Settings } from './Settings'
 import { Today } from './Today'
 import { useLive } from './useLive'
 
-const subscribe = (fn: () => void) => pb.authStore.onChange(fn)
-const authKey = () => pb.authStore.token
+// Re-renders on sign-in and out, connectivity, and return to the foreground, where a token may have expired.
+const subscribe = (fn: () => void) => {
+  const unsubscribe = pb.authStore.onChange(fn)
+  addEventListener('online', fn)
+  addEventListener('offline', fn)
+  document.addEventListener('visibilitychange', fn)
+  return () => {
+    unsubscribe()
+    removeEventListener('online', fn)
+    removeEventListener('offline', fn)
+    document.removeEventListener('visibilitychange', fn)
+  }
+}
+const authKey = () => `${pb.authStore.token}:${pb.authStore.isValid}:${navigator.onLine}`
 
 export function App() {
   useSyncExternalStore(subscribe, authKey)
@@ -28,7 +40,7 @@ type Tab = (typeof tabs)[number][0]
 /** The screen lives in the hash (`#history`, `#session/<id>`), so the back gesture and a reload keep it. */
 function Home({ user, email }: { user: string; email: string }) {
   const [hash, setHash] = useState(location.hash)
-  const unsynced = useLive(() => unpushedCount(db), [])
+  const backlog = useLive(() => syncBacklog(db), [])
   useEffect(() => {
     const onPop = () => setHash(location.hash)
     addEventListener('popstate', onPop)
@@ -60,13 +72,16 @@ function Home({ user, email }: { user: string; email: string }) {
           <>
             <img className="logo" src="/icon-192.png" alt="" width="36" height="36" />
             <p className="wordmark">Fat Trainer</p>
-            {!!unsynced && <small className="unsynced">{unsynced} unsynced</small>}
+            <span className="backlog">
+              {!!backlog?.failed && <small className="alert">{backlog.failed} failed to sync</small>}
+              {!!backlog?.unsynced && <small>{backlog.unsynced} unsynced</small>}
+            </span>
           </>
         )}
       </header>
       <main>
         {sessionId ? (
-          <Session user={user} sessionId={sessionId} onClose={closeSession} />
+          <Session key={sessionId} user={user} sessionId={sessionId} onClose={closeSession} />
         ) : (
           <>
             {tab === 'today' && <Today user={user} onOpenSession={openSession} />}

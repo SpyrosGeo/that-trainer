@@ -1,3 +1,4 @@
+import type Dexie from 'dexie'
 import type PocketBase from 'pocketbase'
 import { ClientResponseError } from 'pocketbase'
 import { claimDevice } from './auth'
@@ -20,7 +21,10 @@ async function upsert(pb: PocketBase, name: string, body: Record<string, unknown
   }
 }
 
-/** Sends every dirty record. Stops at the first network error; other errors leave that record dirty and go on. */
+/**
+ * Sends every dirty record. Stops at the first network error. A record the server refuses (400 or 403, e.g. a
+ * field over its limit or a clock a day ahead) is marked failed rather than retried forever; other errors leave it dirty.
+ */
 export async function push(pb: PocketBase, db: TrainerDb) {
   for (const name of collections) {
     const table = db.table<Row, string>(name)
@@ -32,19 +36,24 @@ export async function push(pb: PocketBase, db: TrainerDb) {
         if (e instanceof ClientResponseError && e.status === 0) throw e // offline: try again later
         if (!isStale(e)) {
           console.error(`push ${name}/${local.id} failed`, e)
+          const refused = e instanceof ClientResponseError && (e.status === 400 || e.status === 403)
+          if (refused) await markIfUnchanged(table, local, 2)
           continue
         }
         // stale: the server has a newer version, which pull brings down
       }
-      // Clear the flag only if the record wasn't edited again while the request was in flight.
-      await table
-        .where('id')
-        .equals(local.id)
-        .and((r) => r.updatedAt === local.updatedAt)
-        .modify({ dirty: 0 })
+      await markIfUnchanged(table, local, 0)
     }
   }
 }
+
+/** Sets the flag only if the record wasn't edited again while the request was in flight. */
+const markIfUnchanged = (table: Dexie.Table<Row, string>, local: Row, dirty: 0 | 2) =>
+  table
+    .where('id')
+    .equals(local.id)
+    .and((r) => r.updatedAt === local.updatedAt)
+    .modify({ dirty })
 
 /** Fetches records changed on the server since the last pull and keeps whichever version is newer. */
 export async function pull(pb: PocketBase, db: TrainerDb) {
@@ -109,21 +118,34 @@ export function startSync(pb: PocketBase, db: TrainerDb) {
     }
   }
 
-  const onVisible = () => document.visibilityState === 'visible' && run()
+  // Refreshing on every open keeps a token alive for a User who trains weekly; its change triggers a run.
+  const refresh = () => {
+    if (pb.authStore.isValid && navigator.onLine) pb.collection('users').authRefresh().catch((e) => console.warn('auth refresh failed', e))
+  }
+  const onVisible = () => {
+    if (document.visibilityState !== 'visible') return
+    refresh()
+    run()
+  }
+  const onOnline = () => {
+    refresh()
+    run()
+  }
   const unsubscribe = onWrite(() => {
     clearTimeout(timer)
     timer = setTimeout(run, 1000)
   })
   const unsubscribeAuth = pb.authStore.onChange(() => run())
-  addEventListener('online', run)
+  addEventListener('online', onOnline)
   document.addEventListener('visibilitychange', onVisible)
+  refresh()
   run()
 
   return () => {
     unsubscribe()
     unsubscribeAuth()
     clearTimeout(timer)
-    removeEventListener('online', run)
+    removeEventListener('online', onOnline)
     document.removeEventListener('visibilitychange', onVisible)
   }
 }

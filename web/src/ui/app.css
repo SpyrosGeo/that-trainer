@@ -23,7 +23,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .app { max-width: var(--measure); margin-inline: auto; padding: 0 var(--space-md) calc(var(--tabbar) + var(--space-xl) + env(safe-area-inset-bottom)); }
 .app--session { padding-bottom: calc(var(--control) + var(--space-2xl) + env(safe-area-inset-bottom)); }
 .topbar { display: flex; align-items: center; gap: var(--space-sm); min-height: 56px; padding-top: env(safe-area-inset-top); }
-.unsynced { margin-left: auto; }
+.backlog { margin-left: auto; display: grid; justify-items: end; }
+.backlog .alert { color: var(--color-bad); }
 .wordmark { font-family: var(--font-display); font-size: var(--text-md); font-weight: 500; letter-spacing: -0.01em; color: var(--color-ink); margin: 0; }
 .screen { display: grid; gap: var(--space-lg); }
 

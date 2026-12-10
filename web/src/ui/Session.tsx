@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { lastPerformance, progressionHint, type Records } from '../domain/history'
 import { phaseFor, proposedSetCount } from '../domain/sets'
 import type { CustomExercise, LoggedSet, Session as SessionRecord } from '../domain/types'
 import { programWeek } from '../domain/week'
 import { exercises, programs, type Exercise, type ExerciseId, type Phase, type Prescription } from '../program'
-import { db, newId, remove, save } from '../store'
+import { db, newId, remove, save, type Local } from '../store'
 import { formatDate } from './Today'
 import { Info } from './Info'
 import { useLive } from './useLive'
@@ -171,7 +171,7 @@ function ExerciseBlock(props: {
   prescription?: Prescription
   proposed: number
   phase: Phase
-  sets: LoggedSet[]
+  sets: Local<LoggedSet>[]
   history: Records
   customs: readonly CustomExercise[]
   nextOrder: () => number
@@ -185,6 +185,9 @@ function ExerciseBlock(props: {
   const exercise: Exercise | undefined = exercises[exerciseId as ExerciseId]
   const last = lastPerformance(exerciseId, history)
   const drafts = Math.max(0, props.proposed - sets.length) + extra
+  // Stable draft keys: logging any draft drops only its own key, so the others keep what was typed in them.
+  const draftKeys = useRef<string[]>([])
+  while (draftKeys.current.length < drafts) draftKeys.current.push(newId())
   const swappable = !!props.onSwap && !sets.length
 
   const log = async (values: SetValues) => {
@@ -237,21 +240,25 @@ function ExerciseBlock(props: {
         </p>
         {sets.map((s, i) => (
           <SetRow
-            key={s.id}
+            // A pulled edit changes updatedAt and remounts the row, so stale inputs can never be saved over it.
+            key={`${s.id}:${s.updatedAt}`}
             n={i + 1}
             initial={s}
             onSave={(v) => save(db, 'sets', { ...s, ...v }, user)}
             onDelete={() => props.onDelete(s, i + 1)}
           />
         ))}
-        {Array.from({ length: drafts }, (_, i) => {
+        {draftKeys.current.slice(0, drafts).map((key, i) => {
           const before = last?.sets[sets.length + i] ?? last?.sets.at(-1)
           return (
             <SetRow
-              key={`draft-${sets.length + i}`}
+              key={key}
               n={sets.length + i + 1}
               initial={before && { load: before.load, reps: before.reps, rir: null }}
-              onSave={log}
+              onSave={(values) => {
+                draftKeys.current = draftKeys.current.filter((k) => k !== key)
+                log(values)
+              }}
             />
           )
         })}
@@ -289,7 +296,7 @@ const rirOf = (v: string) => {
 /** Typed but unusable, so it is flagged; an empty input is not. */
 const invalid = (v: string, of: (v: string) => unknown) => v.trim() !== '' && of(v) === undefined
 
-/** A logged Set saves on blur; a draft (no `onDelete`) is saved with Log. */
+/** A logged Set saves when focus leaves the row; a draft (no `onDelete`) is saved with Log. */
 function SetRow({ n, initial, onSave, onDelete }: { n: number; initial?: SetValues; onSave: (v: SetValues) => void; onDelete?: () => void }) {
   const [load, setLoad] = useState(initial ? String(initial.load) : '')
   const [reps, setReps] = useState(initial ? String(initial.reps) : '')
@@ -299,7 +306,7 @@ function SetRow({ n, initial, onSave, onDelete }: { n: number; initial?: SetValu
   const commit = () => onDelete && changed && onSave(values)
 
   return (
-    <div role="group" aria-label={`Set ${n}`} className={onDelete ? 'set-row set-row--logged' : 'set-row set-row--draft'} onBlur={commit}>
+    <div role="group" aria-label={`Set ${n}`} className={onDelete ? 'set-row set-row--logged' : 'set-row set-row--draft'} onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || commit()}>
       <span className="n">{n}</span>
       <input
         className="input"
@@ -419,6 +426,7 @@ function AddExercise({ user, customs, onAdd }: { user: string; customs: readonly
           className="input"
           aria-label="New Custom Exercise name"
           placeholder="New Custom Exercise"
+          maxLength={100}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />

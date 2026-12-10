@@ -1,15 +1,15 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { CustomExercise, Enrollment, LoggedSet, Session } from '../domain/types'
 
-/** Kept on every synced record. `dirty` is 0/1 because IndexedDB can't index booleans. */
+/** Kept on every synced record. `dirty` is a number because IndexedDB can't index booleans. */
 export interface SyncFields {
   user: string
   /** Client time in ms of the last local write: decides last-write-wins. */
   updatedAt: number
   /** Tombstone: deletes sync as updates. */
   deleted: boolean
-  /** 1 until the server has this version. Never sent to the server. */
-  dirty: 0 | 1
+  /** 0 synced, 1 waiting to push, 2 refused by the server (not retried until edited again). Never sent to the server. */
+  dirty: 0 | 1 | 2
 }
 
 export type Local<T> = T & SyncFields
