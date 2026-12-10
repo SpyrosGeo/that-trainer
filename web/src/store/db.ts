@@ -30,7 +30,7 @@ export class TrainerDb extends Dexie {
   enrollments!: EntityTable<Rows['enrollments'], 'id'>
   sessions!: EntityTable<Rows['sessions'], 'id'>
   sets!: EntityTable<Rows['sets'], 'id'>
-  /** Sync cursors, keyed `pulled:<collection>`. */
+  /** `pulled:<collection>` sync cursors, `owner` (the User this device's data belongs to) and `synced` (first full sync done). */
   meta!: EntityTable<{ key: string; value: string }, 'key'>
 
   constructor(name = 'that-trainer') {

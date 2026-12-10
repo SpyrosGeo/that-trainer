@@ -1,6 +1,6 @@
 import { programs } from '../program'
-import { db } from '../store'
-import { formatDate } from './Today'
+import { db, live } from '../store'
+import { formatDate } from './date'
 import { useLive } from './useLive'
 
 /** Every Session, newest date first. Opening one edits it, date included. */
@@ -12,8 +12,8 @@ export function History({ onOpenSession, onToday }: { onOpenSession: (id: string
       db.sets.toArray(),
     ])
     const setCounts = new Map<string, number>()
-    for (const s of sets) if (!s.deleted) setCounts.set(s.session, (setCounts.get(s.session) ?? 0) + 1)
-    return { enrollments, sessions: sessions.filter((s) => !s.deleted), setCounts }
+    for (const s of live(sets)) setCounts.set(s.session, (setCounts.get(s.session) ?? 0) + 1)
+    return { enrollments, sessions: live(sessions), setCounts }
   }, [])
 
   if (!data) return null

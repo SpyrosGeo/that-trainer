@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parse } from './Session'
-import { formatDate } from './Today'
+import { formatDate, today } from './date'
 
 describe('parse', () => {
   it('reads a decimal point or a decimal comma', () => {
@@ -31,5 +31,12 @@ describe('formatDate', () => {
     const year = new Date().getFullYear()
     expect(formatDate(`${year}-12-10`)).toMatch(/^\w{3} 10 Dec$/)
     expect(formatDate('2020-03-05')).toBe('Thu, 5 Mar 2020')
+  })
+})
+
+describe('today', () => {
+  it('is the local date as YYYY-MM-DD, zero-padded', () => {
+    expect(today(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05')
+    expect(today(new Date(2026, 11, 31, 0, 5))).toBe('2026-12-31')
   })
 })

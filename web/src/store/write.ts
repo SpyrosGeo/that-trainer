@@ -17,6 +17,9 @@ export const onWrite = (fn: Listener) => {
 /** Newer than both the clock and the previous version, so a phone clock that stepped back still wins locally. */
 const nextVersion = (previous?: { updatedAt: number }) => Math.max(Date.now(), (previous?.updatedAt ?? 0) + 1)
 
+/** Drops tombstoned records. Domain functions and screens take only live ones. */
+export const live = <T extends { deleted: boolean }>(rows: readonly T[]) => rows.filter((r) => !r.deleted)
+
 /** Creates or replaces a record and marks it for push. */
 export async function save<N extends CollectionName>(
   db: TrainerDb,

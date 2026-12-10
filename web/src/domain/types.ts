@@ -1,4 +1,4 @@
-/** Per-User records as the domain sees them: the store filters out tombstoned records first. Dates are local `YYYY-MM-DD`. */
+/** Per-User records as the domain sees them: callers drop tombstoned records first, with the store's `live`. Dates are local `YYYY-MM-DD`. */
 
 export interface Enrollment {
   id: string

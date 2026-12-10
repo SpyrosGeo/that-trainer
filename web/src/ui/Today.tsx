@@ -4,22 +4,10 @@ import { proposedSetCount } from '../domain/sets'
 import type { Enrollment } from '../domain/types'
 import { isDeload, programComplete, programWeek } from '../domain/week'
 import { deloadTriggers, exercises, programs } from '../program'
-import { db, newId, remove, save } from '../store'
+import { db, live, newId, remove, save } from '../store'
+import { formatDate, today } from './date'
 import { Info } from './Info'
 import { useLive } from './useLive'
-
-/** Local date as `YYYY-MM-DD`. */
-export const today = () => new Date().toLocaleDateString('en-CA')
-
-/** `YYYY-MM-DD` as "Thu 10 Dec", with the year only when it is not this year. Fixed `en-GB`, as the app's copy is English. */
-export const formatDate = (iso: string) => {
-  const d = new Date(`${iso}T00:00`)
-  const options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }
-  if (d.getFullYear() !== new Date().getFullYear()) options.year = 'numeric'
-  return d.toLocaleDateString('en-GB', options)
-}
-
-const live = <T extends { deleted: boolean }>(rows: T[]) => rows.filter((r) => !r.deleted)
 
 /** Week N, the proposed Workout, the Deload switch, and the way into a Session. */
 export function Today({ user, onOpenSession }: { user: string; onOpenSession: (id: string) => void }) {

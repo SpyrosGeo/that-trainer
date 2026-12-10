@@ -11,5 +11,5 @@ migrate(
     users.oauth2.enabled = false
     app.save(users)
   },
-  () => {},
+  () => {}, // left as is on purpose: rolling back must not switch email OTP or OAuth2 back on
 )

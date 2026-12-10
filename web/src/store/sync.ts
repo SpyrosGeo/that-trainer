@@ -12,6 +12,7 @@ const SERVER_ONLY = ['collectionId', 'collectionName', 'created', 'updated', 'ex
 
 const isStale = (e: unknown) => e instanceof ClientResponseError && e.status === 400 && e.response?.message === 'stale record'
 
+// shortcut: a new record costs a 404 then a create, one request at a time; batch or create-first if first syncs get slow.
 async function upsert(pb: PocketBase, name: string, body: Record<string, unknown>) {
   try {
     await pb.collection(name).update(String(body.id), body)

@@ -27,6 +27,9 @@ if [[ ! -x "$BIN" ]]; then
   mkdir -p "$DIR/.bin"
   mv "$TMP/pocketbase" "$BIN"
   chmod +x "$BIN"
+  # The EXIT trap still cleans up after a failed download, but `exec` below would skip it on success.
+  rm -rf "$TMP"
+  trap - EXIT
 fi
 
 # PocketBase defaults these to the binary's folder (.bin/), so point them next to this script.

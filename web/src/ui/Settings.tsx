@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { currentEnrollment, switchProgram } from '../domain/enrollment'
 import { programs } from '../program'
-import { db, logout, newId, pb, save, unpushedCount } from '../store'
+import { db, live, logout, newId, pb, save, unpushedCount } from '../store'
 import { ProgramPicker } from './Today'
 import { useLive } from './useLive'
 
@@ -10,8 +10,8 @@ export function Settings({ user, email }: { user: string; email: string }) {
   const [picking, setPicking] = useState(false)
   const [target, setTarget] = useState('')
   const data = useLive(async () => {
-    const enrollment = currentEnrollment((await db.enrollments.toArray()).filter((e) => !e.deleted))
-    const inProgress = (await db.sessions.toArray()).some((s) => !s.deleted && s.status === 'in_progress')
+    const enrollment = currentEnrollment(live(await db.enrollments.toArray()))
+    const inProgress = live(await db.sessions.toArray()).some((s) => s.status === 'in_progress')
     return { enrollment, inProgress }
   }, [])
 
@@ -27,12 +27,11 @@ export function Settings({ user, email }: { user: string; email: string }) {
 
   if (picking) return <ProgramPicker user={user} onDone={() => setPicking(false)} onCancel={() => setPicking(false)} />
 
-  const switchTo = (programId: string) => {
-    const target = programs.find((p) => p.id === programId)
-    if (!enrollment || !target) return
-    if (!confirm(`Switch to ${target.name}? The Program Week carries on and the Rotation restarts at ${target.workouts[0].name}.`))
-      return
-    save(db, 'enrollments', switchProgram(enrollment, programId, newId(), new Date().toISOString()), user)
+  const switchTo = async (programId: string) => {
+    const next = programs.find((p) => p.id === programId)
+    if (!enrollment || !next) return
+    if (!confirm(`Switch to ${next.name}? The Program Week carries on and the Rotation restarts at ${next.workouts[0].name}.`)) return
+    await save(db, 'enrollments', switchProgram(enrollment, programId, newId(), new Date().toISOString()), user)
     setTarget('')
   }
 

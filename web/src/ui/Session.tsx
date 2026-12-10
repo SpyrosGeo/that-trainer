@@ -4,12 +4,11 @@ import { phaseFor, proposedSetCount } from '../domain/sets'
 import type { CustomExercise, LoggedSet, Session as SessionRecord } from '../domain/types'
 import { isDeload, programWeek } from '../domain/week'
 import { exercises, programs, type Exercise, type ExerciseId, type Phase, type Prescription } from '../program'
-import { db, newId, remove, save, type Local } from '../store'
-import { formatDate } from './Today'
+import { db, live, newId, remove, save, type Local } from '../store'
+import { formatDate } from './date'
 import { Info } from './Info'
 import { useLive } from './useLive'
 
-const live = <T extends { deleted: boolean }>(rows: T[]) => rows.filter((r) => !r.deleted)
 const catalog = Object.entries(exercises) as [ExerciseId, (typeof exercises)[ExerciseId]][]
 
 /** Logs or edits one Session: Sets per Prescription, swaps, ad hoc Exercises, date, and Finish. */

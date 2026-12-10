@@ -35,7 +35,7 @@ API rules on every collection: `user = @request.auth.id`, and an update may not 
 
 ## Domain logic (`web/src/domain/`) (done)
 
-These are pure functions with Vitest tests (`npm test` in `web/`). They take non-tombstoned records; the store filters tombstones first.
+These are pure functions with Vitest tests (`npm test` in `web/`). They take non-tombstoned records; callers drop tombstones first with the store's `live`.
 
 - `programWeek(enrollment, date)` (`week.ts`): returns 1…n. A date before the start counts as week 1; past the end it keeps counting.
 - `programComplete(program, enrollment, date)` (`week.ts`): true when the Program Week is above `program.weeks`.
@@ -120,7 +120,7 @@ From a two-reviewer pass over the whole codebase, each finding verified. After e
   - Today shows each alternative's Rep Range when they differ.
   - "Program complete" offers no new Enrollment while a Session is in progress.
   - GLOSSARY: the Rotation follows the latest-dated Completed Session.
-- [ ] **C. Tidy**
+- [x] **C. Tidy**
   - One tombstone filter in the store; `today` and `formatDate` in `ui/date.ts`, `today()` without `en-CA`.
   - Nits: `pocketbase.sh` cleanup, `<Session key>`, Settings naming, `db.ts` and migration comments, a `shortcut:` on the upsert.
   - Tests: a rejected record does not block the rest, "clock ahead", per-Prescription Last, the Deload rules, `today()`.

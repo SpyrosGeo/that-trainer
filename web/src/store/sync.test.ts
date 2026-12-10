@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import PocketBase from 'pocketbase'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { TrainerDb } from './db'
-import { sync } from './sync'
+import { push, sync } from './sync'
 import { remove, save } from './write'
 
 // Two devices of one User against a real PocketBase with the repo's migrations and hooks.
@@ -125,6 +125,24 @@ describe('sync between two devices', () => {
     await sync(fresh.pb, fresh.db)
     expect(await fresh.db.sets.count()).toBe(4)
     expect(await fresh.db.enrollments.count()).toBe(1)
+  })
+
+  it('marks a record the server refuses as failed and still pushes the rest', async () => {
+    const a = await device('refused')
+    await save(a.db, 'custom_exercises', { id: 'customaaaaaaaaa', name: 'x'.repeat(101) }, userId)
+    await save(a.db, 'sets', set('setrefusedaaaaa', 8), userId)
+    await push(a.pb, a.db)
+    expect((await a.db.custom_exercises.get('customaaaaaaaaa'))?.dirty).toBe(2)
+    expect((await a.db.sets.get('setrefusedaaaaa'))?.dirty).toBe(0)
+  })
+
+  it('refuses a version from a clock more than a day ahead', async () => {
+    const a = await device('ahead')
+    await save(a.db, 'sets', set('setaheadaaaaaaa', 8), userId)
+    await a.db.sets.update('setaheadaaaaaaa', { updatedAt: Date.now() + 2 * 86_400_000 })
+    await push(a.pb, a.db)
+    expect((await a.db.sets.get('setaheadaaaaaaa'))?.dirty).toBe(2)
+    await expect(a.pb.collection('sets').getOne('setaheadaaaaaaa')).rejects.toMatchObject({ status: 404 })
   })
 
   it('never shows another User’s records', async () => {
