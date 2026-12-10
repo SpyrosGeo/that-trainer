@@ -1,7 +1,9 @@
 import { useState, useSyncExternalStore } from 'react'
-import { db, logout, pb, unpushedCount } from '../store'
+import { pb } from '../store'
+import { History } from './History'
 import { Login } from './Login'
 import { Session } from './Session'
+import { Settings } from './Settings'
 import { Today } from './Today'
 
 const subscribe = (fn: () => void) => pb.authStore.onChange(fn)
@@ -17,23 +19,30 @@ export function App() {
 
 function Home({ user, email }: { user: string; email: string }) {
   const [sessionId, setSessionId] = useState<string>()
-
-  const onLogout = async () => {
-    const unpushed = await unpushedCount(db)
-    if (unpushed && !confirm(`${unpushed} changes haven't synced yet and will be lost. Log out anyway?`)) return
-    await logout(pb, db)
-  }
+  const [tab, setTab] = useState<'today' | 'history' | 'settings'>('today')
 
   return (
     <main style={{ fontFamily: 'system-ui', padding: 16, maxWidth: 480, margin: '0 auto' }}>
       <h1>Fat Trainer</h1>
-      <p>
-        {email} <button onClick={onLogout}>Log out</button>
-      </p>
       {sessionId ? (
         <Session user={user} sessionId={sessionId} onClose={() => setSessionId(undefined)} />
       ) : (
-        <Today user={user} onOpenSession={setSessionId} />
+        <>
+          <nav>
+            <button aria-pressed={tab === 'today'} onClick={() => setTab('today')}>
+              Today
+            </button>{' '}
+            <button aria-pressed={tab === 'history'} onClick={() => setTab('history')}>
+              History
+            </button>{' '}
+            <button aria-pressed={tab === 'settings'} onClick={() => setTab('settings')}>
+              Settings
+            </button>
+          </nav>
+          {tab === 'today' && <Today user={user} onOpenSession={setSessionId} />}
+          {tab === 'history' && <History onOpenSession={setSessionId} />}
+          {tab === 'settings' && <Settings user={user} email={email} />}
+        </>
       )}
     </main>
   )

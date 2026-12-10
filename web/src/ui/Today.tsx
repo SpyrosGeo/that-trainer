@@ -116,7 +116,7 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
 }
 
 /** Starts an Enrollment in the chosen Program. */
-function ProgramPicker({ user, onDone, onCancel }: { user: string; onDone: () => void; onCancel?: () => void }) {
+export function ProgramPicker({ user, onDone, onCancel }: { user: string; onDone: () => void; onCancel?: () => void }) {
   const [startDate, setStartDate] = useState(today)
 
   const pick = async (programId: string) => {
