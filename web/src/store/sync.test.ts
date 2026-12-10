@@ -47,7 +47,7 @@ beforeAll(async () => {
   const env = { ...process.env, PB_DATA: dataDir }
   execFileSync(SCRIPT, ['migrate', 'up'], { env })
   execFileSync(SCRIPT, ['superuser', 'upsert', ADMIN.email, ADMIN.password], { env })
-  server = spawn(SCRIPT, ['serve', `--http=127.0.0.1:${PORT}`], { env, stdio: 'ignore' })
+  server = spawn(SCRIPT, ['serve', `--http=127.0.0.1:${PORT}`, '--automigrate=false'], { env, stdio: 'ignore' })
 
   const admin = new PocketBase(URL)
   for (let i = 0; ; i++) {
@@ -60,6 +60,9 @@ beforeAll(async () => {
     }
   }
   await admin.collection('_superusers').authWithPassword(ADMIN.email, ADMIN.password)
+  // The app turns password auth off; the test devices still log in with one. --automigrate=false above keeps
+  // this change from being written into pb_migrations/.
+  await admin.collections.update('users', { passwordAuth: { enabled: true } })
   const create = (email: string) =>
     admin.collection('users').create({ email, password: USER.password, passwordConfirm: USER.password, verified: true })
   userId = (await create(USER.email)).id

@@ -1,4 +1,4 @@
-# Handoff: that-trainer — sync done, next: auth
+# Handoff: that-trainer — auth code done, next: credentials, then screens
 
 ## Where things stand
 - Repo `/home/thatguy/Projects/that-trainer`: empty git repo (branch `master`), no code, nothing committed. User's rule: never commit unless explicitly asked.
@@ -60,12 +60,19 @@ Decisions taken without asking (flag them if the user objects):
 - `pb/pocketbase.sh` takes `PB_DATA` to use another data folder; the sync test uses that.
 - 41 tests pass. The sync test needs the PocketBase binary (downloaded on first run) and port 8190 free.
 
-## Next session focus: Milestone 5, auth
-- The user must first create the Google OAuth client and the Gmail app password, and enter them in the PocketBase admin. No secrets go in the repo.
-- Build the Login screen (Google OAuth and email one-time code) with the `pb` singleton from `web/src/store`.
-- Logout must clear the local Dexie database. Otherwise the next User on the same device would see, and push, the previous User's records.
-- Then do the manual check from Milestone 4: two browser profiles, and DevTools offline mode.
-- A Superset can have uneven Set counts (4-day A SS3 is 2 + 3, and the Phase cap and Deload can unbalance others). The Session screen (Milestone 6) must handle that.
+## Milestone 5: auth code done, credentials pending
+- `pb/pb_migrations/1765400000_auth.js`: email OTP and OAuth2 on, password auth off. Checked on a scratch server: password login answers 403, and `request-otp` answers the same for unknown emails.
+- `web/src/ui/Login.tsx`: email one-time code, plus a Google button that shows only when the admin has configured Google.
+- `web/src/store/auth.ts`: `logout` clears the token and every Dexie table; the UI warns first when there are unpushed changes (`unpushedCount`). `claimDevice` runs before each sync and wipes local data owned by another User (covers a token that expired and a different User signing in).
+- `App.tsx` keeps a User with an expired token in the app while offline, so logging is never locked out; online, it shows Login. `main.tsx` refreshes the token on each open (default lifetime is 7 days).
+- Gotcha: `pocketbase serve` has `--automigrate` on by default, so any collection change made in the dashboard or by a test is written to `pb_migrations/`. The sync test now passes `--automigrate=false`. Check `git status` in `pb/pb_migrations/` after using the dashboard.
+- 44 tests pass; typecheck and build pass.
+
+## Next session focus
+1. The user creates the Google OAuth client (redirect URI `https://<domain>/api/oauth2-redirect`, plus `http://localhost:5173/api/oauth2-redirect` for dev) and the Gmail app password, then enters them in the PocketBase admin: Settings → Mail settings (SMTP `smtp.gmail.com`, port 587), and users collection → Options → OAuth2 → Google. Admin creates each User with their Google email, `verified` on.
+2. Untested until then: the real OTP email and Google login. OAuth2 uses a popup, which may be blocked in an installed iOS PWA; check on the phone.
+3. The manual check from Milestone 4: two browser profiles, and DevTools offline mode.
+4. Milestone 6 screens. A Superset can have uneven Set counts (4-day A SS3 is 2 + 3, and the Phase cap and Deload can unbalance others). The Session screen must handle that.
 
 ## Suggested skills
 - `domain-modeling`: update `GLOSSARY.md` and ADRs as Exercise-level terms come up (e.g. compound vs isolation).

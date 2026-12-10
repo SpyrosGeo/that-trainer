@@ -77,7 +77,7 @@ Do them in order, with each one working before starting the next.
 2. **Domain logic** (done): the functions above, test-first. No UI yet.
 3. **Scaffold** (done): Vite + React + TS + `vite-plugin-pwa`, and PocketBase locally with migrations. `npm run dev` in `web/` runs both; Vite proxies `/api` and `/_` to PocketBase, so dev is same-origin like production. `npm run build` writes to `pb/pb_public/`.
 4. **Local store and sync** (done): Dexie schema, push and pull, and the LWW hook, covered by the two-device test. A manual check with two browser profiles and DevTools offline mode waits for Login (Milestone 5).
-5. **Auth**: configure Google OAuth and SMTP (Gmail app password) in the PocketBase admin, with no secrets in the repo, then build the Login screen.
+5. **Auth** (code done; credentials pending): configure Google OAuth and SMTP (Gmail app password) in the PocketBase admin, with no secrets in the repo, then build the Login screen.
 6. **Screens**: Today, then Session, History and Settings.
 7. **Export and import**: JSON of all of the User's records. Import upserts through the normal store, so the data syncs.
 8. **Deploy**: build into `pb_public/`, a systemd unit for PocketBase on the Debian VM, and the existing reverse proxy and TLS in front. Set up a daily backup of `pb_data/`.

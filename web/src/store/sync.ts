@@ -1,5 +1,6 @@
 import type PocketBase from 'pocketbase'
 import { ClientResponseError } from 'pocketbase'
+import { claimDevice } from './auth'
 import { collections, type SyncFields, type TrainerDb } from './db'
 import { onWrite } from './write'
 
@@ -78,7 +79,7 @@ export async function sync(pb: PocketBase, db: TrainerDb) {
 
 /**
  * Keeps the store in sync: on start, when the device comes online or the app comes back to the foreground,
- * and 1 s after the last local write. Never runs two syncs at once. Returns a stop function.
+ * on login, and 1 s after the last local write. Never runs two syncs at once. Returns a stop function.
  */
 export function startSync(pb: PocketBase, db: TrainerDb) {
   pb.autoCancellation(false) // the SDK would otherwise cancel a sync's request when the next one repeats it
@@ -94,6 +95,7 @@ export function startSync(pb: PocketBase, db: TrainerDb) {
     }
     running = true
     try {
+      await claimDevice(db, pb.authStore.record!.id)
       do {
         again = false
         await sync(pb, db)
@@ -110,12 +112,14 @@ export function startSync(pb: PocketBase, db: TrainerDb) {
     clearTimeout(timer)
     timer = setTimeout(run, 1000)
   })
+  const unsubscribeAuth = pb.authStore.onChange(() => run())
   addEventListener('online', run)
   document.addEventListener('visibilitychange', onVisible)
   run()
 
   return () => {
     unsubscribe()
+    unsubscribeAuth()
     clearTimeout(timer)
     removeEventListener('online', run)
     document.removeEventListener('visibilitychange', onVisible)

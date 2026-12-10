@@ -6,4 +6,5 @@ export const pb = new PocketBase('/')
 export const db = new TrainerDb()
 
 export { remove, save } from './write'
+export { logout, unpushedCount } from './auth'
 export { startSync } from './sync'
