@@ -5,6 +5,7 @@ import type { Enrollment } from '../domain/types'
 import { programComplete, programWeek } from '../domain/week'
 import { deloadTriggers, exercises, programs } from '../program'
 import { db, newId, remove, save } from '../store'
+import { Info } from './Info'
 import { useLive } from './useLive'
 
 /** Local date as `YYYY-MM-DD`. */
@@ -78,6 +79,7 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
             Week <span className="reading">{week}</span>
           </span>
           <span className="muted">of {program.weeks}</span>
+          <Info term="week" />
         </p>
       </div>
 
@@ -125,7 +127,7 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
                   {p.exercises.map((e) => exercises[e].name).join(' or ')}
                   {p.superset && !paired && <span className="chip">Superset {p.superset}</span>}
                 </span>
-                <span className="measured">
+                <span className="measured target">
                   {proposedSetCount(p, program.phases, week, deload)} × {min}-{max}
                 </span>
               </li>
@@ -140,9 +142,12 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
       </div>
 
       <div className="card">
-        <label className="check">
-          <input type="checkbox" checked={deload} onChange={toggleDeload} /> Deload this week
-        </label>
+        <div className="check-row">
+          <label className="check check--deload">
+            <input type="checkbox" checked={deload} onChange={toggleDeload} /> Deload this week
+          </label>
+          <Info term="deload" />
+        </div>
         <details>
           <summary>When to Deload</summary>
           <ul>

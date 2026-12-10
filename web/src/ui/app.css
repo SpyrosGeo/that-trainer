@@ -2,6 +2,7 @@
  * nav: wordmark top bar, a three-tab bar fixed to the bottom, hidden while a Session is open · signature: the Set ledger, Load and reps in the measured face beside last time in cool · states: loading, empty, in progress, complete, error · console: graphite
  * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, an app shell has few free axes; the variety lives in the Set ledger, amber for what the User does and cool for what was recorded */
+/* Hallmark · waive 24b · .info margin is calc((18px - var(--control)) / 2) · the info mark keeps a 44px tap target without growing the ledger head or the meta line */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -9,6 +10,7 @@
 @font-face { font-family: "Atkinson Hyperlegible Mono"; src: url("/fonts/atkinson-hyperlegible-mono.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 
 :root { --measure: 36rem; --control: 44px; --tabbar: 64px;
+  --color-ok-edge: oklch(45% 0.09 150);
   --color-accent-hover: oklch(87% 0.14 80); --color-accent-edge: oklch(45% 0.09 80); --color-accent-soft-hover: oklch(35% 0.07 80); --color-cool-edge: oklch(45% 0.08 245); }
 @media (pointer: coarse) { :root { --control: 48px; } }
 
@@ -116,7 +118,8 @@ details > ul > li { color: var(--color-muted); max-width: 60ch; }
 
 .ledger { display: grid; gap: var(--space-2xs); }
 .set-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr) var(--control); align-items: center; gap: var(--space-xs); margin: 0; }
-.set-row--head { font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); }
+.set-row--head { font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); }
+.set-row--head > span { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2xs); }
 .set-row .n { font-family: var(--font-outlier); font-variant-numeric: tabular-nums; color: var(--color-muted); text-align: center; }
 .set-row .input { font-family: var(--font-outlier); font-variant-numeric: tabular-nums slashed-zero; font-size: var(--text-lg); text-align: center; padding: 0 var(--space-2xs); }
 .set-row--draft .input { background: transparent; border-style: dashed; color: var(--color-ink-2); }
@@ -141,3 +144,21 @@ details > ul > li { color: var(--color-muted); max-width: 60ch; }
 .logo { width: 36px; height: 36px; flex-shrink: 0; }
 .login-logo { width: 160px; height: 160px; margin-inline: auto; }
 .login h1 { max-width: none; }
+
+/* Colour by meaning: amber is the target to hit now, cool what was recorded, green a Deload */
+.target { color: var(--color-accent); }
+.chip--deload { background: var(--color-ok-soft); border-color: var(--color-ok-edge); color: var(--color-ink); }
+.check--deload input { accent-color: var(--color-ok); }
+.check--deload:has(input:checked) { color: var(--color-ok); }
+.check-row { display: flex; align-items: center; gap: var(--space-xs); }
+.superset > legend { color: var(--color-ink); font-weight: 600; }
+
+/* Info: an 18px mark with a 44px hit area; the negative margin keeps the line height of what it sits beside */
+.info { display: inline-grid; place-items: center; width: var(--control); height: var(--control); margin: calc((18px - var(--control)) / 2); padding: 0; border: 0; background: none; color: var(--color-muted); cursor: pointer; vertical-align: middle; transition: color var(--dur-micro) var(--ease-out); }
+.info:hover, .info--open { color: var(--color-accent); }
+.info:active { transform: scale(0.92); }
+.info:focus-visible { outline-offset: calc((18px - var(--control)) / 2 + 2px); border-radius: 50%; }
+.explain { width: min(22rem, calc(100% - 2 * var(--space-md))); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-paper-2); color: var(--color-ink-2); }
+.explain:popover-open { display: grid; gap: var(--space-sm); }
+.explain::backdrop { background: color-mix(in oklab, var(--color-paper-3) 70%, transparent); }
+.explain h2 { font-size: var(--text-lg); }

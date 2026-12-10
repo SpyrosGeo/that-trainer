@@ -48,7 +48,7 @@ export function History({ onOpenSession, onToday }: { onOpenSession: (id: string
                   </small>
                 </span>
                 <span className="chips">
-                  {s.deload && <span className="chip">Deload</span>}
+                  {s.deload && <span className="chip chip--deload">Deload</span>}
                   {s.status === 'in_progress' && <span className="chip chip--person">In progress</span>}
                 </span>
               </button>

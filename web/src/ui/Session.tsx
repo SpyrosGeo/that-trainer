@@ -6,6 +6,7 @@ import { programWeek } from '../domain/week'
 import { exercises, programs, type Exercise, type ExerciseId, type Phase, type Prescription } from '../program'
 import { db, newId, remove, save } from '../store'
 import { formatDate } from './Today'
+import { Info } from './Info'
 import { useLive } from './useLive'
 
 const live = <T extends { deleted: boolean }>(rows: T[]) => rows.filter((r) => !r.deleted)
@@ -75,6 +76,7 @@ export function Session({ user, sessionId, onClose }: { user: string; sessionId:
       customs={data.customs}
       nextOrder={nextOrder}
       onSwap={prescription && ((id) => setChoice({ ...choice, [prescription.id]: id }))}
+      explain={prescription?.id === workout.prescriptions[0].id}
       onDelete={(set, n) => {
         remove(db, 'sets', set.id)
         setUndo({ set, n })
@@ -100,8 +102,8 @@ export function Session({ user, sessionId, onClose }: { user: string; sessionId:
             <input className="input" type="date" required value={session.date} onChange={(e) => e.target.value && update({ date: e.target.value })} />
           </label>
           <span className="actions">
-            <span className="chip">Week {week}</span>
-            {session.deload && <span className="chip">Deload</span>}
+            <span className="chip chip--person">Week {week}</span>
+            {session.deload && <span className="chip chip--deload">Deload</span>}
           </span>
         </div>
       </div>
@@ -114,7 +116,9 @@ export function Session({ user, sessionId, onClose }: { user: string; sessionId:
         })
         return group[0].superset ? (
           <fieldset key={group[0].id} className="superset">
-            <legend>Superset {group[0].superset}</legend>
+            <legend>
+              Superset {group[0].superset} <Info term="superset" />
+            </legend>
             {blocks}
           </fieldset>
         ) : (
@@ -173,6 +177,8 @@ function ExerciseBlock(props: {
   nextOrder: () => number
   onSwap?: (exerciseId: string) => void
   onDelete: (set: LoggedSet, n: number) => void
+  /** Only the first block explains the column heads, so the icons are not repeated down the screen. */
+  explain?: boolean
 }) {
   const { user, sessionId, exerciseId, prescription, sets, history, customs } = props
   const [extra, setExtra] = useState(0)
@@ -199,7 +205,7 @@ function ExerciseBlock(props: {
             {prescription ? `${sets.length} of ${props.proposed}` : `${sets.length} ${sets.length === 1 ? 'Set' : 'Sets'}`}
           </span>
         </div>
-        <small>
+        <small className="target">
           {exercise && `${exercise.repRange[0]} to ${exercise.repRange[1]} reps, RIR ${props.phase.rir[exercise.kind]}`}
           {exercise?.bodyweight && ', Load is added weight'}
           {prescription?.rest && `, rest ${prescription.rest}`}
@@ -217,15 +223,16 @@ function ExerciseBlock(props: {
         {progressionHint(exerciseId, history) && (
           <p>
             <span className="chip chip--person">Every Set hit the top of the range last time: add Load.</span>
+            <Info term="progression" />
           </p>
         )}
       </div>
       <div className="ledger">
-        <p className="set-row set-row--head" aria-hidden="true">
+        <p className="set-row set-row--head">
           <span />
           <span>kg</span>
-          <span>Reps</span>
-          <span>RIR</span>
+          <span>Reps{props.explain && <Info term="repRange" />}</span>
+          <span>RIR{props.explain && <Info term="rir" />}</span>
           <span />
         </p>
         {sets.map((s, i) => (
