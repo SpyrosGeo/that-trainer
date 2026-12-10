@@ -1,7 +1,7 @@
 # Handoff: Fat Trainer — screens done and polished, next: deploy checks, export and import
 
 ## Where things stand
-- Repo `/home/thatguy/Projects/that-trainer`, branch `main`, pushed to `origin` (`github.com:SpyrosGeo/that-trainer`). Milestones 1 to 6 are done, plus a UI restyle and a UI/UX fix pass. User's rule: never commit unless explicitly asked.
+- Repo `/home/thatguy/Projects/that-trainer`, branch `main`, pushed to `origin` (`github.com:SpyrosGeo/that-trainer`). Milestones 1 to 6 are done, plus a UI restyle, a UI/UX fix pass and a code review fix pass. 54 tests pass. User's rule: never commit unless explicitly asked.
 - A grilling + domain-modeling session settled the design. User answered "yes to all" in the final round, but never explicitly confirmed the closing summary. Treat the design as accepted unless they object.
 - Source guide: `~/Downloads/3_day_body_recomposition_program.pdf` (4 pages). Read it with the Read tool.
 
@@ -83,7 +83,7 @@ Decisions taken without asking (flag them if the user objects):
 ## UI/UX fixes from a Hallmark audit, commit `a0d3e29`
 The full list is ticked in `docs/PLAN.md`, § UI/UX fixes. Behaviour worth knowing:
 - Routing is in the hash (`#today`, `#history`, `#settings`, `#session/<id>`), in `App.tsx`. Opening a Session pushes a history entry; tabs replace theirs, so the back gesture goes from a Session to its tab, and from a tab out of the app. A reload on a Session falls back to Today on Back.
-- Load accepts a decimal comma. `parse` and `formatDate` are tested in `web/src/ui/Session.test.ts`.
+- Load accepts a decimal comma. `parse`, `formatDate` and `today` are tested in `web/src/ui/Session.test.ts` (the date helpers now live in `web/src/ui/date.ts`).
 - Deleting a Set has a 5-second Undo (it re-saves the tombstoned record). Invalid inputs show `aria-invalid`. Logging a Set moves focus to the next draft row.
 - A Session holds the screen wake lock; this needs a secure context, so it does nothing over a plain-http LAN address.
 - Dates show as "Thu 10 Dec" (fixed `en-GB`). The topbar shows "N unsynced" while changes wait to push.
@@ -91,6 +91,19 @@ The full list is ticked in `docs/PLAN.md`, § UI/UX fixes. Behaviour worth knowi
 ## Label colours and info popovers, commit `7b4283f`
 - Colour by meaning: amber is a target to hit now (rep range, RIR target, rest, Set counts, the Week chip), cool is what was recorded (Last), green is Deload.
 - `web/src/ui/Info.tsx`: an info button that opens a native `popover` explaining one of 6 terms (RIR, Rep Range, Deload, Superset, Program Week, Progression Hint). The copy is rewritten from `GLOSSARY.md`; keep the two in step. The Reps and RIR icons show on the first Exercise only.
+
+## Code review fixes, commits `db26f14`, `a1ee757`, `7ae600d`
+Two reviews of the whole codebase, each finding checked against the code. The list is ticked in `docs/PLAN.md`, § Code review fixes. Behaviour worth knowing:
+- `dirty` is now 0, 1 or 2. 2 means the server refused the record (400 or 403); it is not retried until edited again. The topbar shows "N failed to sync" in red, and logout counts failed records as lost. `syncBacklog` in `store/auth.ts` gives both counts. There is no screen to fix a failed record yet.
+- The LWW hook (`pb/pb_hooks/lww.pb.js`) lets superuser (dashboard) edits through, and refuses an `updatedAt` more than a day ahead with "clock ahead", on create and update. A phone with a clock that far ahead will see every write fail.
+- Tokens last 30 days (`pb/pb_migrations/1765500000_token_duration.js`; applies on the next `serve` or `migrate up`). `startSync` refreshes the token on open, on return to the foreground and on reconnect. `App` re-renders on `online`, `offline` and foreground, so an expired token shows Login when online.
+- A logged Set row is keyed `id:updatedAt`, so a pulled edit remounts it; it saves once when focus leaves the row. Drafts have stable keys, so Sets can be logged in any order.
+- "Last" and the Progression Hint come from the latest Session with the Exercise in any Workout, but keep one Prescription's Sets: the asked one's if present, else the first logged. This handles Workout D, where leg press is both hack squat's alternative and its own Prescription.
+- `isDeload(enrollment, date)` in `domain/week.ts`. Toggling Deload also updates that week's in-progress Session; a Session's date edit recomputes its flag. Completed Sessions keep theirs otherwise.
+- The GLOSSARY Rotation line now says the proposed Workout follows the latest-dated Completed Session (a back-dated Session doesn't move it). User confirmed.
+- The store exports `live` (drops tombstones); every screen uses it. Discard tombstones the Session and its Sets in one transaction.
+- Program Week is calendar-based, from the start date. To test Week 2+, move the start date back in Settings; finishing Workouts only advances the Rotation.
+- Left for later: query speed with years of history (live queries load every Set), and a 404-then-create per new record on push (`shortcut:` comment in `sync.ts`).
 
 ## Testing on a phone
 - `cd web && npm run dev -- --host`, then open the printed `Network:` address on the same Wi-Fi. Open port 5173 in the firewall if needed.
@@ -100,8 +113,9 @@ The full list is ticked in `docs/PLAN.md`, § UI/UX fixes. Behaviour worth knowi
 1. Before deploy: in the PocketBase admin turn on rate limits and set the trusted proxy header, turn on superuser MFA, and block or IP-restrict `/_/` at the reverse proxy. Admin creates each User with a strong unique password, `verified` on.
 2. Untested: logging in from the phone.
 3. The manual check from Milestone 4: two browser profiles, and DevTools offline mode.
-4. Check the screens by hand on a phone, as none of the UI work has been seen rendered yet: the focus move after Log on iOS, the Undo bar over the last card, the "N unsynced" flash after each save, the info popovers.
-5. Milestone 7: export and import.
+4. Check the screens by hand on a phone, as none of the UI work has been seen rendered yet: the focus move after Log on iOS, logging drafts out of order, the Undo bar over the last card, the "N unsynced" flash after each save, the info popovers.
+5. Run `npm run dev` once so the token-duration migration applies to local data.
+6. Milestone 7: export and import.
 
 ## Suggested skills
 - `domain-modeling`: update `GLOSSARY.md` and ADRs as Exercise-level terms come up (e.g. compound vs isolation).
