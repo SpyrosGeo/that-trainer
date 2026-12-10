@@ -60,9 +60,6 @@ beforeAll(async () => {
     }
   }
   await admin.collection('_superusers').authWithPassword(ADMIN.email, ADMIN.password)
-  // The app turns password auth off; the test devices still log in with one. --automigrate=false above keeps
-  // this change from being written into pb_migrations/.
-  await admin.collections.update('users', { passwordAuth: { enabled: true } })
   const create = (email: string) =>
     admin.collection('users').create({ email, password: USER.password, passwordConfirm: USER.password, verified: true })
   userId = (await create(USER.email)).id

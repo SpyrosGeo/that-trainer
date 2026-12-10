@@ -1,4 +1,4 @@
-# Handoff: that-trainer — auth code done, next: credentials, then screens
+# Handoff: that-trainer — auth done (passwords), next: screens
 
 ## Where things stand
 - Repo `/home/thatguy/Projects/that-trainer`: empty git repo (branch `master`), no code, nothing committed. User's rule: never commit unless explicitly asked.
@@ -13,7 +13,7 @@
 
 ## Decisions NOT captured in the glossary or ADRs
 - Stack: React + TypeScript PWA (mobile-first, offline) talking to PocketBase. The VM's subdomain and TLS are already set up by the user.
-- Auth: invite-only (admin creates Users in the PocketBase dashboard), Google OAuth plus email one-time codes, SMTP through a Gmail app password.
+- Auth: invite-only (admin creates Users in the PocketBase dashboard), email and password only (switched from Google OAuth plus email OTP, so the server holds no Gmail or Google secrets). The admin sets each password and resets forgotten ones in the dashboard.
 - v1 ships two Programs, a 3-day and a 4-day, each kept as a data file in the repo. The User picks one when starting an Enrollment. Switching Programs mid-run creates a new Enrollment that copies the old one's start date and Deload weeks, so the Program Week continues (no repeat of the weeks 1–2 Phase) and the Rotation restarts at the new Program's first Workout. Exercise history carries over because Exercises share stable ids across Programs. No program editor, no PDF import.
 - The 3-day Program is the improved version (Option A in `docs/research/exercise-routine.md`), not the PDF as written. The 4-day Program is Option B.
 - The 4-day Program comes from `docs/research/exercise-routine.md` (in progress).
@@ -60,17 +60,17 @@ Decisions taken without asking (flag them if the user objects):
 - `pb/pocketbase.sh` takes `PB_DATA` to use another data folder; the sync test uses that.
 - 41 tests pass. The sync test needs the PocketBase binary (downloaded on first run) and port 8190 free.
 
-## Milestone 5: auth code done, credentials pending
-- `pb/pb_migrations/1765400000_auth.js`: email OTP and OAuth2 on, password auth off. Checked on a scratch server: password login answers 403, and `request-otp` answers the same for unknown emails.
-- `web/src/ui/Login.tsx`: email one-time code, plus a Google button that shows only when the admin has configured Google.
+## Milestone 5 done: auth (email and password)
+- `pb/pb_migrations/1765400000_auth.js`: password auth on, email OTP and OAuth2 off. Checked on a scratch server: auth-methods lists password only, and `request-otp` answers 403.
+- `web/src/ui/Login.tsx`: email and password form.
 - `web/src/store/auth.ts`: `logout` clears the token and every Dexie table; the UI warns first when there are unpushed changes (`unpushedCount`). `claimDevice` runs before each sync and wipes local data owned by another User (covers a token that expired and a different User signing in).
 - `App.tsx` keeps a User with an expired token in the app while offline, so logging is never locked out; online, it shows Login. `main.tsx` refreshes the token on each open (default lifetime is 7 days).
 - Gotcha: `pocketbase serve` has `--automigrate` on by default, so any collection change made in the dashboard or by a test is written to `pb_migrations/`. The sync test now passes `--automigrate=false`. Check `git status` in `pb/pb_migrations/` after using the dashboard.
 - 44 tests pass; typecheck and build pass.
 
 ## Next session focus
-1. The user creates the Google OAuth client (redirect URI `https://<domain>/api/oauth2-redirect`, plus `http://localhost:5173/api/oauth2-redirect` for dev) and the Gmail app password, then enters them in the PocketBase admin: Settings → Mail settings (SMTP `smtp.gmail.com`, port 587), and users collection → Options → OAuth2 → Google. Admin creates each User with their Google email, `verified` on.
-2. Untested until then: the real OTP email and Google login. OAuth2 uses a popup, which may be blocked in an installed iOS PWA; check on the phone.
+1. Before deploy: in the PocketBase admin turn on rate limits and set the trusted proxy header, turn on superuser MFA, and block or IP-restrict `/_/` at the reverse proxy. Admin creates each User with a strong unique password, `verified` on.
+2. Untested: logging in from the phone.
 3. The manual check from Milestone 4: two browser profiles, and DevTools offline mode.
 4. Milestone 6 screens. A Superset can have uneven Set counts (4-day A SS3 is 2 + 3, and the Phase cap and Deload can unbalance others). The Session screen must handle that.
 

@@ -1,16 +1,9 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-// Auth per docs/PLAN.md: Google OAuth2 and email one-time codes. No passwords.
-// The Google client id and secret and the SMTP settings are entered in the admin dashboard, never here.
+// Auth per docs/PLAN.md: email and password only. The admin creates each User and sets their password.
+// No email OTP or OAuth2, so the server needs no SMTP or Google secrets.
 
 migrate(
-  (app) => {
-    const users = app.findCollectionByNameOrId('users')
-    users.passwordAuth.enabled = false
-    users.otp.enabled = true
-    users.oauth2.enabled = true
-    app.save(users)
-  },
   (app) => {
     const users = app.findCollectionByNameOrId('users')
     users.passwordAuth.enabled = true
@@ -18,4 +11,5 @@ migrate(
     users.oauth2.enabled = false
     app.save(users)
   },
+  () => {},
 )

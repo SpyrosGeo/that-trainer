@@ -61,7 +61,7 @@ These are pure functions with Vitest tests (`npm test` in `web/`). They take non
 
 ## Screens (`web/src/ui/`)
 
-1. **Login**: Google OAuth and email OTP through the PocketBase JS SDK.
+1. **Login**: email and password through the PocketBase JS SDK.
 2. **Today**: shows Week N of 12, the proposed Workout and its Suggested Weekday, and a Deload toggle for the current week. It also shows a banner to resume or discard an in-progress Session, and a "Program complete, start a new Enrollment" prompt.
 3. **Session**: lists Prescriptions in order, grouped visually by Superset. Each one shows an alternative picker where relevant, the last performance, the Progression Hint, and Set rows (load, reps, RIR) pre-filled with the proposed count. It supports swap, add (catalog or Custom Exercise), skip and Finish, and the date can be edited.
 4. **History**: lists Sessions; tapping one opens it for editing, including its date.
@@ -77,7 +77,7 @@ Do them in order, with each one working before starting the next.
 2. **Domain logic** (done): the functions above, test-first. No UI yet.
 3. **Scaffold** (done): Vite + React + TS + `vite-plugin-pwa`, and PocketBase locally with migrations. `npm run dev` in `web/` runs both; Vite proxies `/api` and `/_` to PocketBase, so dev is same-origin like production. `npm run build` writes to `pb/pb_public/`.
 4. **Local store and sync** (done): Dexie schema, push and pull, and the LWW hook, covered by the two-device test. A manual check with two browser profiles and DevTools offline mode waits for Login (Milestone 5).
-5. **Auth** (code done; credentials pending): configure Google OAuth and SMTP (Gmail app password) in the PocketBase admin, with no secrets in the repo, then build the Login screen.
+5. **Auth** (done): email and password only, so no SMTP or OAuth secrets. The admin creates each User with a password and resets forgotten ones by hand.
 6. **Screens**: Today, then Session, History and Settings.
 7. **Export and import**: JSON of all of the User's records. Import upserts through the normal store, so the data syncs.
 8. **Deploy**: build into `pb_public/`, a systemd unit for PocketBase on the Debian VM, and the existing reverse proxy and TLS in front. Set up a daily backup of `pb_data/`.
