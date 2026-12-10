@@ -21,7 +21,7 @@ export interface Prescription {
   sets: number
   /** Display-only rest guidance. Omitted on the first member of a Superset. */
   rest?: string
-  /** Prescriptions sharing a label in one Workout form a Superset. */
+  /** Prescriptions sharing a label in one Workout form a Superset, numbered from 1 (shown as "Superset 1"). */
   superset?: string
 }
 
