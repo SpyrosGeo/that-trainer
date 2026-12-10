@@ -21,29 +21,40 @@ function Home({ user, email }: { user: string; email: string }) {
   const [sessionId, setSessionId] = useState<string>()
   const [tab, setTab] = useState<'today' | 'history' | 'settings'>('today')
 
+  const tabs = [
+    ['today', 'Today'],
+    ['history', 'History'],
+    ['settings', 'Settings'],
+  ] as const
+
   return (
-    <main style={{ fontFamily: 'system-ui', padding: 16, maxWidth: 480, margin: '0 auto' }}>
-      <h1>Fat Trainer</h1>
-      {sessionId ? (
-        <Session user={user} sessionId={sessionId} onClose={() => setSessionId(undefined)} />
-      ) : (
-        <>
-          <nav>
-            <button aria-pressed={tab === 'today'} onClick={() => setTab('today')}>
-              Today
-            </button>{' '}
-            <button aria-pressed={tab === 'history'} onClick={() => setTab('history')}>
-              History
-            </button>{' '}
-            <button aria-pressed={tab === 'settings'} onClick={() => setTab('settings')}>
-              Settings
-            </button>
-          </nav>
-          {tab === 'today' && <Today user={user} onOpenSession={setSessionId} />}
-          {tab === 'history' && <History onOpenSession={setSessionId} />}
-          {tab === 'settings' && <Settings user={user} email={email} />}
-        </>
+    <div className={sessionId ? 'app app--session' : 'app'}>
+      <header className="topbar">
+        <img className="logo" src="/icon-192.png" alt="" width="36" height="36" />
+        <p className="wordmark">Fat Trainer</p>
+      </header>
+      <main>
+        {sessionId ? (
+          <Session user={user} sessionId={sessionId} onClose={() => setSessionId(undefined)} />
+        ) : (
+          <>
+            {tab === 'today' && <Today user={user} onOpenSession={setSessionId} />}
+            {tab === 'history' && <History onOpenSession={setSessionId} />}
+            {tab === 'settings' && <Settings user={user} email={email} />}
+          </>
+        )}
+      </main>
+      {!sessionId && (
+        <nav className="tabbar" aria-label="Screens">
+          <div>
+            {tabs.map(([id, label]) => (
+              <button key={id} type="button" className="tab" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </nav>
       )}
-    </main>
+    </div>
   )
 }

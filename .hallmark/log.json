@@ -1,0 +1,21 @@
+[
+ {
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "console",
+  "axes": "dark/grotesk-sans/chromatic-amber",
+  "nav": "wordmark top bar, bottom tab bar",
+  "signature": "the Set ledger",
+  "sections": [
+   "Login",
+   "Today",
+   "Session",
+   "History",
+   "Settings"
+  ],
+  "waived": [],
+  "prompt": "design for Fat Trainer PWA",
+  "date": "2026-12-10",
+  "mode": "build"
+ }
+]

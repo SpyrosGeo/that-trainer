@@ -31,9 +31,14 @@ export function Session({ user, sessionId, onClose }: { user: string; sessionId:
   const workout = program?.workouts.find((w) => w.id === session?.workoutId)
   if (!session || !enrollment || !program || !workout)
     return (
-      <p>
-        This Session no longer exists. <button onClick={onClose}>Back</button>
-      </p>
+      <div className="card card--notice">
+        <p>This Session no longer exists.</p>
+        <div className="actions">
+          <button type="button" className="btn" onClick={onClose}>
+            Back
+          </button>
+        </div>
+      </div>
     )
 
   const week = programWeek(enrollment, session.date)
@@ -79,17 +84,25 @@ export function Session({ user, sessionId, onClose }: { user: string; sessionId:
   }
 
   return (
-    <section>
-      <button onClick={onClose}>Back</button>
-      <h2>{workout.name}</h2>
-      <p>
-        <label>
-          Date{' '}
-          <input type="date" required value={session.date} onChange={(e) => e.target.value && update({ date: e.target.value })} />
-        </label>{' '}
-        Week {week}
-        {session.deload && ', Deload'}
-      </p>
+    <section className="screen">
+      <div className="session-head">
+        <div>
+          <button type="button" className="btn btn--ghost" onClick={onClose}>
+            Back
+          </button>
+        </div>
+        <h1>{workout.name}</h1>
+        <div className="status-line">
+          <label className="field">
+            Date
+            <input className="input" type="date" required value={session.date} onChange={(e) => e.target.value && update({ date: e.target.value })} />
+          </label>
+          <span className="actions">
+            <span className="chip">Week {week}</span>
+            {session.deload && <span className="chip">Deload</span>}
+          </span>
+        </div>
+      </div>
 
       {groups.map((group) => {
         const blocks = group.map((p) => {
@@ -98,7 +111,7 @@ export function Session({ user, sessionId, onClose }: { user: string; sessionId:
           return block(logged ?? choice[p.id] ?? p.exercises[0], p)
         })
         return group[0].superset ? (
-          <fieldset key={group[0].id}>
+          <fieldset key={group[0].id} className="superset">
             <legend>Superset {group[0].superset}</legend>
             {blocks}
           </fieldset>
@@ -110,13 +123,17 @@ export function Session({ user, sessionId, onClose }: { user: string; sessionId:
       {adHoc.map((id) => block(id))}
       <AddExercise user={user} customs={data.customs} onAdd={(id) => setAdded([...added, id])} />
 
-      <p>
+      <div className="actionbar">
         {session.status === 'in_progress' ? (
-          <button onClick={finish}>Finish</button>
+          <button type="button" className="btn btn--primary btn--block" onClick={finish}>
+            Finish
+          </button>
         ) : (
-          <button onClick={onClose}>Done</button>
+          <button type="button" className="btn btn--block" onClick={onClose}>
+            Done
+          </button>
         )}
-      </p>
+      </div>
     </section>
   )
 }
@@ -150,42 +167,70 @@ function ExerciseBlock(props: {
   }
 
   return (
-    <div>
-      <h3>
-        {props.onSwap && !sets.length ? (
-          <ExerciseSelect value={exerciseId} preferred={prescription!.exercises} customs={customs} onChange={props.onSwap} />
-        ) : (
-          nameOf(exerciseId, customs)
-        )}
-      </h3>
-      <p>
+    <div className="card block">
+      <div className="block-head">
+        <h3>
+          {props.onSwap && !sets.length ? (
+            <ExerciseSelect value={exerciseId} preferred={prescription!.exercises} customs={customs} onChange={props.onSwap} />
+          ) : (
+            nameOf(exerciseId, customs)
+          )}
+        </h3>
         <small>
-          {exercise && `${exercise.repRange[0]}–${exercise.repRange[1]} reps, RIR ${props.phase.rir[exercise.kind]}`}
+          {exercise && `${exercise.repRange[0]} to ${exercise.repRange[1]} reps, RIR ${props.phase.rir[exercise.kind]}`}
           {exercise?.bodyweight && ', Load is added weight'}
           {prescription?.rest && `, rest ${prescription.rest}`}
         </small>
-      </p>
-      <p>
-        <small>
-          Last: {last ? `${last.sets.map((s) => `${s.load}×${s.reps}`).join(', ')} (${last.session.date})` : 'none'}
-        </small>
+        <p className="last">
+          <span className="muted">Last </span>
+          {last ? (
+            <span className="measured record">
+              {last.sets.map((s) => `${s.load}×${s.reps}`).join('  ')} <span className="muted">{last.session.date}</span>
+            </span>
+          ) : (
+            <span className="muted">none</span>
+          )}
+        </p>
         {progressionHint(exerciseId, history) && (
-          <strong> Every Set hit the top of the range last time: add Load.</strong>
+          <p>
+            <span className="chip chip--person">Every Set hit the top of the range last time: add Load.</span>
+          </p>
         )}
-      </p>
-      {sets.map((s) => (
-        <SetRow
-          key={s.id}
-          initial={s}
-          onSave={(v) => save(db, 'sets', { ...s, ...v }, user)}
-          onDelete={() => remove(db, 'sets', s.id)}
-        />
-      ))}
-      {Array.from({ length: drafts }, (_, i) => {
-        const before = last?.sets[sets.length + i] ?? last?.sets.at(-1)
-        return <SetRow key={`draft-${sets.length + i}`} initial={before && { load: before.load, reps: before.reps, rir: null }} onSave={log} />
-      })}
-      <button onClick={() => setExtra(extra + 1)}>+ Set</button>
+      </div>
+      <div className="ledger">
+        <p className="set-row set-row--head" aria-hidden="true">
+          <span />
+          <span>kg</span>
+          <span>Reps</span>
+          <span>RIR</span>
+          <span />
+        </p>
+        {sets.map((s, i) => (
+          <SetRow
+            key={s.id}
+            n={i + 1}
+            initial={s}
+            onSave={(v) => save(db, 'sets', { ...s, ...v }, user)}
+            onDelete={() => remove(db, 'sets', s.id)}
+          />
+        ))}
+        {Array.from({ length: drafts }, (_, i) => {
+          const before = last?.sets[sets.length + i] ?? last?.sets.at(-1)
+          return (
+            <SetRow
+              key={`draft-${sets.length + i}`}
+              n={sets.length + i + 1}
+              initial={before && { load: before.load, reps: before.reps, rir: null }}
+              onSave={log}
+            />
+          )
+        })}
+      </div>
+      <div>
+        <button type="button" className="btn btn--ghost" onClick={() => setExtra(extra + 1)}>
+          + Set
+        </button>
+      </div>
     </div>
   )
 }
@@ -204,7 +249,7 @@ const parse = (load: string, reps: string, rir: string): SetValues | undefined =
 }
 
 /** A logged Set saves on blur; a draft (no `onDelete`) is saved with Log. */
-function SetRow({ initial, onSave, onDelete }: { initial?: SetValues; onSave: (v: SetValues) => void; onDelete?: () => void }) {
+function SetRow({ n, initial, onSave, onDelete }: { n: number; initial?: SetValues; onSave: (v: SetValues) => void; onDelete?: () => void }) {
   const [load, setLoad] = useState(initial ? String(initial.load) : '')
   const [reps, setReps] = useState(initial ? String(initial.reps) : '')
   const [rir, setRir] = useState(initial?.rir == null ? '' : String(initial.rir))
@@ -213,18 +258,17 @@ function SetRow({ initial, onSave, onDelete }: { initial?: SetValues; onSave: (v
   const commit = () => onDelete && changed && onSave(values)
 
   return (
-    <p onBlur={commit}>
-      <input aria-label="Load (kg)" inputMode="decimal" size={4} value={load} onChange={(e) => setLoad(e.target.value)} />
-      {' kg × '}
-      <input aria-label="Reps" inputMode="numeric" size={2} value={reps} onChange={(e) => setReps(e.target.value)} />
-      {' RIR '}
-      <input aria-label="RIR (optional)" inputMode="numeric" size={1} value={rir} onChange={(e) => setRir(e.target.value)} />{' '}
+    <p className={onDelete ? 'set-row set-row--logged' : 'set-row set-row--draft'} onBlur={commit}>
+      <span className="n">{n}</span>
+      <input className="input" aria-label={`Set ${n} Load (kg)`} inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} />
+      <input className="input" aria-label={`Set ${n} Reps`} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} />
+      <input className="input" aria-label={`Set ${n} RIR (optional)`} inputMode="numeric" value={rir} onChange={(e) => setRir(e.target.value)} />
       {onDelete ? (
-        <button aria-label="Delete Set" onClick={onDelete}>
+        <button type="button" className="btn btn--ghost btn--icon" aria-label={`Delete Set ${n}`} onClick={onDelete}>
           ✕
         </button>
       ) : (
-        <button disabled={!values} onClick={() => values && onSave(values)}>
+        <button type="button" className="btn btn--icon log" disabled={!values} onClick={() => values && onSave(values)}>
           Log
         </button>
       )}
@@ -239,7 +283,7 @@ function ExerciseSelect(props: {
   onChange: (id: string) => void
 }) {
   return (
-    <select aria-label="Exercise" value={props.value} onChange={(e) => props.onChange(e.target.value)}>
+    <select className="select select--title" aria-label="Exercise" value={props.value} onChange={(e) => props.onChange(e.target.value)}>
       <optgroup label="Prescribed">
         {props.preferred.map((id) => (
           <option key={id} value={id}>
@@ -278,10 +322,10 @@ function AddExercise({ user, customs, onAdd }: { user: string; customs: readonly
   }
 
   return (
-    <details>
+    <details className="card">
       <summary>Add an Exercise</summary>
-      <p>
-        <select aria-label="Exercise to add" value={pick} onChange={(e) => setPick(e.target.value)}>
+      <div className="actions">
+        <select className="select" aria-label="Exercise to add" value={pick} onChange={(e) => setPick(e.target.value)}>
           <option value="">Choose…</option>
           {catalog.map(([id, e]) => (
             <option key={id} value={id}>
@@ -293,17 +337,23 @@ function AddExercise({ user, customs, onAdd }: { user: string; customs: readonly
               {c.name}
             </option>
           ))}
-        </select>{' '}
-        <button disabled={!pick} onClick={() => (onAdd(pick), setPick(''))}>
+        </select>
+        <button type="button" className="btn" disabled={!pick} onClick={() => (onAdd(pick), setPick(''))}>
           Add
         </button>
-      </p>
-      <p>
-        <input aria-label="New Custom Exercise name" placeholder="New Custom Exercise" value={name} onChange={(e) => setName(e.target.value)} />{' '}
-        <button disabled={!name.trim()} onClick={create}>
+      </div>
+      <div className="actions">
+        <input
+          className="input"
+          aria-label="New Custom Exercise name"
+          placeholder="New Custom Exercise"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <button type="button" className="btn" disabled={!name.trim()} onClick={create}>
           Create and add
         </button>
-      </p>
+      </div>
     </details>
   )
 }

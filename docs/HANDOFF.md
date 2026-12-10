@@ -68,11 +68,18 @@ Decisions taken without asking (flag them if the user objects):
 - Gotcha: `pocketbase serve` has `--automigrate` on by default, so any collection change made in the dashboard or by a test is written to `pb_migrations/`. The sync test now passes `--automigrate=false`. Check `git status` in `pb/pb_migrations/` after using the dashboard.
 - 44 tests pass; typecheck and build pass.
 
+## Milestone 6 done: screens in `web/src/ui/`
+- `Today.tsx`: Program picker, Deload toggle, Session start.
+- `Session.tsx`: logs Sets per Prescription with last performance, Progression Hint and RIR Target; swaps, ad hoc and Custom Exercises, date edits, Finish. Consecutive Prescriptions with the same Superset label show together, and their Set counts may differ.
+- `History.tsx`: Sessions newest first, opens one for editing. `Settings.tsx`: start date, switch Program, new Enrollment, logout.
+- 45 tests pass; typecheck passes. Screens not yet checked by hand in a browser.
+
 ## Next session focus
 1. Before deploy: in the PocketBase admin turn on rate limits and set the trusted proxy header, turn on superuser MFA, and block or IP-restrict `/_/` at the reverse proxy. Admin creates each User with a strong unique password, `verified` on.
 2. Untested: logging in from the phone.
 3. The manual check from Milestone 4: two browser profiles, and DevTools offline mode.
-4. Milestone 6 screens. A Superset can have uneven Set counts (4-day A SS3 is 2 + 3, and the Phase cap and Deload can unbalance others). The Session screen must handle that.
+4. Check the screens by hand in a browser.
+5. Milestone 7: export and import.
 
 ## Suggested skills
 - `domain-modeling`: update `GLOSSARY.md` and ADRs as Exercise-level terms come up (e.g. compound vs isolation).

@@ -27,7 +27,7 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
 
   if (!enrollment || !program || picking) {
     // A new device shows nothing until the first sync, so it doesn't start a second Enrollment beside the server's.
-    if (!enrollment && !synced) return <p>Loading your data…</p>
+    if (!enrollment && !synced) return <p className="muted">Loading your data…</p>
     return <ProgramPicker user={user} onDone={() => setPicking(false)} onCancel={enrollment && (() => setPicking(false))} />
   }
 
@@ -62,55 +62,88 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
   }
 
   return (
-    <section>
-      <p>
-        {program.name}: Week {week} of {program.weeks}
-      </p>
+    <section className="screen">
+      <div className="week">
+        <small>{program.name}</small>
+        <p className="status-line">
+          <span className="week-line">
+            Week <span className="reading">{week}</span>
+          </span>
+          <span className="muted">of {program.weeks}</span>
+        </p>
+      </div>
 
       {programComplete(program, enrollment, date) && (
-        <p role="status">
-          Program complete. <button onClick={() => setPicking(true)}>Start a new Enrollment</button>
-        </p>
+        <div role="status" className="card card--notice">
+          <p>Program complete.</p>
+          <div className="actions">
+            <button type="button" className="btn" onClick={() => setPicking(true)}>
+              Start a new Enrollment
+            </button>
+          </div>
+        </div>
       )}
 
       {inProgress && (
-        <p role="status">
-          {program.workouts.find((w) => w.id === inProgress.workoutId)?.name ?? 'A Session'} from {inProgress.date} is in
-          progress. <button onClick={() => onOpenSession(inProgress.id)}>Resume</button>{' '}
-          <button onClick={discard}>Discard</button>
-        </p>
+        <div role="status" className="card card--notice">
+          <p>
+            {program.workouts.find((w) => w.id === inProgress.workoutId)?.name ?? 'A Session'} from{' '}
+            <span className="measured">{inProgress.date}</span> is in progress.
+          </p>
+          <div className="actions">
+            <button type="button" className="btn btn--primary" onClick={() => onOpenSession(inProgress.id)}>
+              Resume
+            </button>
+            <button type="button" className="btn btn--ghost btn--danger" onClick={discard}>
+              Discard
+            </button>
+          </div>
+        </div>
       )}
 
-      <h2>
-        {workout.name} <small>(suggested: {workout.suggestedWeekday})</small>
-      </h2>
-      <ul>
-        {workout.prescriptions.map((p) => {
-          const [min, max] = exercises[p.exercises[0]].repRange
-          return (
-            <li key={p.id}>
-              {p.exercises.map((e) => exercises[e].name).join(' or ')}: {proposedSetCount(p, program.phases, week, deload)} ×{' '}
-              {min}–{max}
-              {p.superset && <small> ({p.superset})</small>}
-            </li>
-          )
-        })}
-      </ul>
-      {!inProgress && <button onClick={start}>Start {workout.name}</button>}
+      <div className="card">
+        <div className="status-line">
+          <h2>{workout.name}</h2>
+          <small>Suggested {workout.suggestedWeekday}</small>
+        </div>
+        <ul className="plan">
+          {workout.prescriptions.map((p, i) => {
+            const [min, max] = exercises[p.exercises[0]].repRange
+            // The second member of a Superset sits under the first without a rule between them.
+            const paired = !!p.superset && workout.prescriptions[i - 1]?.superset === p.superset
+            return (
+              <li key={p.id} className={paired ? 'paired' : undefined}>
+                <span className="name">
+                  {p.exercises.map((e) => exercises[e].name).join(' or ')}
+                  {p.superset && !paired && <span className="chip">Superset {p.superset}</span>}
+                </span>
+                <span className="measured">
+                  {proposedSetCount(p, program.phases, week, deload)} × {min}-{max}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        {!inProgress && (
+          <button type="button" className="btn btn--primary btn--block" onClick={start}>
+            Start {workout.name}
+          </button>
+        )}
+      </div>
 
-      <p>
-        <label>
+      <div className="card">
+        <label className="check">
           <input type="checkbox" checked={deload} onChange={toggleDeload} /> Deload this week
         </label>
-      </p>
-      <details>
-        <summary>When to Deload</summary>
-        <ul>
-          {deloadTriggers.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ul>
-      </details>
+        <details>
+          <summary>When to Deload</summary>
+          <ul>
+            {deloadTriggers.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </details>
+      </div>
     </section>
   )
 }
@@ -126,21 +159,28 @@ export function ProgramPicker({ user, onDone, onCancel }: { user: string; onDone
   }
 
   return (
-    <section>
-      <h2>Pick a Program</h2>
-      <label>
-        Start date <input type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+    <section className="screen">
+      <h1>Pick a Program</h1>
+      <label className="field">
+        Start date
+        <input className="input" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
       </label>
-      {programs.map((p) => (
-        <article key={p.id}>
-          <h3>{p.name}</h3>
-          <p>{p.summary}</p>
-          <button onClick={() => pick(p.id)} disabled={!startDate}>
-            Start {p.name}
-          </button>
-        </article>
-      ))}
-      {onCancel && <button onClick={onCancel}>Cancel</button>}
+      <div className="programs">
+        {programs.map((p) => (
+          <article key={p.id} className="card">
+            <h2>{p.name}</h2>
+            <p>{p.summary}</p>
+            <button type="button" className="btn btn--block" onClick={() => pick(p.id)} disabled={!startDate}>
+              Start {p.name}
+            </button>
+          </article>
+        ))}
+      </div>
+      {onCancel && (
+        <button type="button" className="btn btn--ghost" onClick={onCancel}>
+          Cancel
+        </button>
+      )}
     </section>
   )
 }

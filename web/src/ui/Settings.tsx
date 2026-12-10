@@ -35,48 +35,52 @@ export function Settings({ user, email }: { user: string; email: string }) {
   }
 
   return (
-    <section>
+    <section className="screen">
+      <h1>Settings</h1>
       {enrollment && program && (
-        <>
+        <div className="card">
           <h2>{program.name}</h2>
-          <p>
-            <label>
-              Start date{' '}
-              <input
-                type="date"
-                required
-                value={enrollment.startDate}
-                onChange={(e) => e.target.value && save(db, 'enrollments', { ...enrollment, startDate: e.target.value }, user)}
-              />
-            </label>
-          </p>
+          <label className="field">
+            Start date
+            <input
+              className="input"
+              type="date"
+              required
+              value={enrollment.startDate}
+              onChange={(e) => e.target.value && save(db, 'enrollments', { ...enrollment, startDate: e.target.value }, user)}
+            />
+          </label>
           {inProgress ? (
             // Today only resumes Sessions of the current Enrollment, so a new one would strand this Session.
-            <p>Finish or discard the Session in progress before switching Program or starting a new Enrollment.</p>
+            <p className="muted">Finish or discard the Session in progress before switching Program or starting a new Enrollment.</p>
           ) : (
             <>
-              <p>
-                <select aria-label="Switch Program" value="" onChange={(e) => switchTo(e.target.value)}>
-                  <option value="">Switch Program…</option>
-                  {programs
-                    .filter((p) => p.id !== program.id)
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                </select>
-              </p>
-              <p>
-                <button onClick={() => setPicking(true)}>Start a new Enrollment</button>
-              </p>
+              <select className="select" aria-label="Switch Program" value="" onChange={(e) => switchTo(e.target.value)}>
+                <option value="">Switch Program…</option>
+                {programs
+                  .filter((p) => p.id !== program.id)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
+              <button type="button" className="btn btn--block" onClick={() => setPicking(true)}>
+                Start a new Enrollment
+              </button>
             </>
           )}
-        </>
+        </div>
       )}
-      <p>
-        {email} <button onClick={onLogout}>Log out</button>
-      </p>
+      <div className="card">
+        <h2>Account</h2>
+        <p className="status-line">
+          <span>{email}</span>
+          <button type="button" className="btn btn--ghost btn--danger" onClick={onLogout}>
+            Log out
+          </button>
+        </p>
+      </div>
     </section>
   )
 }

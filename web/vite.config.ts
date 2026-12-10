@@ -13,13 +13,16 @@ export default defineConfig({
         name: 'Fat Trainer',
         short_name: 'Trainer',
         description: 'Strength training log that proposes your next Workout.',
-        theme_color: '#111111',
-        background_color: '#111111',
+        theme_color: '#0d1013',
+        background_color: '#0d1013',
         display: 'standalone',
-        // shortcut: SVG only, so iOS shows no home-screen icon; add PNG sizes before deploy
-        icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
-      workbox: { navigateFallbackDenylist: [/^\/api\//, /^\/_\//] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}', 'icon-192.png'], navigateFallbackDenylist: [/^\/api\//, /^\/_\//] },
     }),
   ],
   // Same origin as production, where PocketBase serves the built app from pb_public/.

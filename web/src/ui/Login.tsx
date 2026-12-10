@@ -31,32 +31,44 @@ export function Login() {
   }
 
   return (
-    <main style={{ fontFamily: 'system-ui', padding: 16, maxWidth: 360, margin: '0 auto' }}>
-      <h1>Fat Trainer</h1>
+    <main className="login">
+      <h1>
+        <img className="login-logo" src="/icon-192.png" alt="Fat Trainer" width="160" height="160" />
+      </h1>
       <form onSubmit={signIn}>
-        <p>
-          <label>
-            Email
-            <br />
-            <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-        </p>
-        <p>
-          <label>
-            Password
-            <br />
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-        </p>
-        <button disabled={busy}>Sign in</button>
+        <label className="field">
+          Email
+          <input
+            className="input"
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+        <label className="field">
+          Password
+          <input
+            className="input"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
+        <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
+          {busy ? 'Signing in…' : 'Sign in'}
+        </button>
+        {error && (
+          <p role="alert" className="alert">
+            {error}
+          </p>
+        )}
       </form>
-      {error && <p role="alert">{error}</p>}
     </main>
   )
 }

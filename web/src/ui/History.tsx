@@ -16,23 +16,35 @@ export function History({ onOpenSession }: { onOpenSession: (id: string) => void
   }, [])
 
   if (!data) return null
-  if (!data.sessions.length) return <p>No Sessions yet.</p>
+  if (!data.sessions.length) return <p className="muted">No Sessions yet. Start one from Today.</p>
 
   return (
-    <ul>
-      {data.sessions.map((s) => {
-        const programId = data.enrollments.find((e) => e.id === s.enrollment)?.programId
-        const workout = programs.find((p) => p.id === programId)?.workouts.find((w) => w.id === s.workoutId)
-        return (
-          <li key={s.id}>
-            <button onClick={() => onOpenSession(s.id)}>
-              {s.date}: {workout?.name ?? s.workoutId}, {data.setCounts.get(s.id) ?? 0} Sets
-              {s.deload && ', Deload'}
-              {s.status === 'in_progress' && ' (in progress)'}
-            </button>
-          </li>
-        )
-      })}
-    </ul>
+    <section className="screen">
+      <h1>History</h1>
+      <ul className="rows">
+        {data.sessions.map((s) => {
+          const programId = data.enrollments.find((e) => e.id === s.enrollment)?.programId
+          const workout = programs.find((p) => p.id === programId)?.workouts.find((w) => w.id === s.workoutId)
+          const count = data.setCounts.get(s.id) ?? 0
+          return (
+            <li key={s.id}>
+              <button type="button" className="row-btn" onClick={() => onOpenSession(s.id)}>
+                <span>
+                  {workout?.name ?? s.workoutId}
+                  <br />
+                  <small>
+                    <span className="measured">{s.date}</span>, {count} {count === 1 ? 'Set' : 'Sets'}
+                  </small>
+                </span>
+                <span className="chips">
+                  {s.deload && <span className="chip">Deload</span>}
+                  {s.status === 'in_progress' && <span className="chip chip--person">In progress</span>}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
