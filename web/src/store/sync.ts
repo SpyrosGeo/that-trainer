@@ -100,6 +100,8 @@ export function startSync(pb: PocketBase, db: TrainerDb) {
         again = false
         await sync(pb, db)
       } while (again)
+      // Tells the UI this User's server data is local, so a new device doesn't offer to start a second Enrollment.
+      await db.meta.put({ key: 'synced', value: new Date().toISOString() })
     } catch (e) {
       console.warn('sync failed, will retry', e)
     } finally {

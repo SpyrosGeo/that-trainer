@@ -1,5 +1,10 @@
 import type { CollectionName, Rows, SyncFields, TrainerDb } from './db'
 
+const ID_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789'
+
+/** A PocketBase-format id (15 chars of a–z, 0–9), so records can be created offline. */
+export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(15)), (b) => ID_CHARS[b % 36]).join('')
+
 type Listener = () => void
 const listeners = new Set<Listener>()
 
