@@ -1,0 +1,29 @@
+[Unit]
+Description=PocketBase (that-trainer backend)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pocketbase
+Group=pocketbase
+WorkingDirectory=/opt/pocketbase
+# Plain http on the LAN: nginx on the Pi terminates TLS and proxies /api/ here.
+# --automigrate=false: dashboard edits must not write migration files on the server.
+ExecStart=/opt/pocketbase/pocketbase serve --http=0.0.0.0:8090 \
+  --dir=/opt/pocketbase/pb_data \
+  --migrationsDir=/opt/pocketbase/pb_migrations \
+  --hooksDir=/opt/pocketbase/pb_hooks \
+  --automigrate=false
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=4096
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/pocketbase/pb_data
+
+[Install]
+WantedBy=multi-user.target

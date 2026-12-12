@@ -14,7 +14,7 @@ pb/
   pocketbase.sh          runs the pinned PocketBase, downloading it (checksum-verified) on first use
   pb_migrations/         collection schema (JS migrations)
   pb_hooks/              server-side last-write-wins guard
-deploy/                  systemd unit
+deploy/                  systemd unit, deploy.sh (copies PocketBase, migrations and hooks to the VM over ssh)
 ```
 
 Production is split across two machines. nginx on a Raspberry Pi serves the built PWA (`web/dist/`) over https and proxies `/api/` to PocketBase on a VM's internal IP, so the browser sees one origin and the app calls `/api` like in dev. The PocketBase admin (`/_/`) is not proxied; reach it on the LAN at `http://<vm-ip>:8090/_/`.
