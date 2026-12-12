@@ -1,6 +1,6 @@
 # PocketBase as the self-hosted backend
 
-The app is self-hosted on a single Debian VM, so we use PocketBase (one Go binary: SQLite, password auth, admin dashboard, JS SDK) behind the existing reverse proxy. Invite-only sign-up is done by creating Users in its dashboard. Swapping it out later means replacing auth, storage and the sync endpoint together.
+The app is self-hosted: PocketBase (one Go binary: SQLite, password auth, admin dashboard, JS SDK) runs on a Debian VM, and nginx on a Raspberry Pi serves the frontend and proxies `/api/` to it over the internal network. Invite-only sign-up is done by creating Users in its dashboard. Swapping it out later means replacing auth, storage and the sync endpoint together.
 
 ## Considered Options
 

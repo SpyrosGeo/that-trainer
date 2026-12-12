@@ -17,7 +17,7 @@ pb/
 deploy/                  systemd unit
 ```
 
-PocketBase serves the built PWA from `pb_public/`, so production is one binary, one service.
+Production is split across two machines. nginx on a Raspberry Pi serves the built PWA (`web/dist/`) over https and proxies `/api/` to PocketBase on a VM's internal IP, so the browser sees one origin and the app calls `/api` like in dev. The PocketBase admin (`/_/`) is not proxied; reach it on the LAN at `http://<vm-ip>:8090/_/`.
 
 ## Data model
 
@@ -65,7 +65,7 @@ These are pure functions with Vitest tests (`npm test` in `web/`). They take non
 2. **Today**: shows Week N of 12, the proposed Workout and its Suggested Weekday, and a Deload toggle for the current week. It also shows a banner to resume or discard an in-progress Session, and a "Program complete, start a new Enrollment" prompt.
 3. **Session**: lists Prescriptions in order, grouped visually by Superset. Each one shows an alternative picker where relevant, the last performance, the Progression Hint, and Set rows (load, reps, RIR) pre-filled with the proposed count. It supports swap, add (catalog or Custom Exercise), skip and Finish, and the date can be edited.
 4. **History**: lists Sessions; tapping one opens it for editing, including its date.
-5. **Settings**: Enrollment start date, new Enrollment (with a Program picker: 3-day or 4-day), switch Program, JSON export and import, logout.
+5. **Settings**: Enrollment start date, new Enrollment (with a Program picker: 3-day or 4-day), switch Program, logout.
 
 A User with no Enrollment sees the Program picker before Today. Picking a Program creates the Enrollment. Switch Program creates a new Enrollment with the other `programId`, copying `startDate` and `deloadWeeks`, so the Program Week continues and the Rotation restarts at Workout A. The latest Enrollment is the current one.
 
@@ -75,12 +75,12 @@ Do them in order, with each one working before starting the next.
 
 1. **Program data** (done): Options A and B from `docs/research/exercise-routine.md` are in `web/src/program/`: `exercises.ts` (shared catalog with stable slugs, Rep Range and compound/isolation per Exercise), `shared.ts` (Phases with RIR Targets, Deload trigger text, Prescription id helper), `recomp-3day.ts`, `recomp-4day.ts`, and `index.ts` (the Programs offered in the picker).
 2. **Domain logic** (done): the functions above, test-first. No UI yet.
-3. **Scaffold** (done): Vite + React + TS + `vite-plugin-pwa`, and PocketBase locally with migrations. `npm run dev` in `web/` runs both; Vite proxies `/api` and `/_` to PocketBase, so dev is same-origin like production. `npm run build` writes to `pb/pb_public/`.
+3. **Scaffold** (done): Vite + React + TS + `vite-plugin-pwa`, and PocketBase locally with migrations. `npm run dev` in `web/` runs both; Vite proxies `/api` and `/_` to PocketBase, so dev is same-origin like production. `npm run build` writes to `web/dist/`.
 4. **Local store and sync** (done): Dexie schema, push and pull, and the LWW hook, covered by the two-device test. A manual check with two browser profiles and DevTools offline mode waits for Login (Milestone 5).
 5. **Auth** (done): email and password only, so no SMTP or OAuth secrets. The admin creates each User with a password and resets forgotten ones by hand.
 6. **Screens** (done): Today, then Session, History and Settings.
-7. **Export and import**: JSON of all of the User's records. Import upserts through the normal store, so the data syncs.
-8. **Deploy**: build into `pb_public/`, a systemd unit for PocketBase on the Debian VM, and the existing reverse proxy and TLS in front. Set up a daily backup of `pb_data/`.
+7. **Export and import** (dropped from v1, 2026-12-12): the daily `pb_data/` backup in Milestone 8 covers data loss. Add both together in a later version, if ever; export alone isn't worth it.
+8. **Deploy**: the user sets up nginx and the machines. Copy `web/dist/` to the Pi's nginx root (`try_files $uri /index.html`, `location /api/` proxied to `http://<vm-ip>:8090` with `X-Forwarded-For`). On the VM: a systemd unit for PocketBase with `pb_migrations/` and `pb_hooks/`, port 8090 firewalled to the Pi and the admin's machine, and a daily backup of `pb_data/`.
 
 ## UI/UX fixes (Hallmark audit, 2026-12-10)
 

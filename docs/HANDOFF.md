@@ -1,4 +1,4 @@
-# Handoff: Fat Trainer — screens done and polished, next: deploy checks, export and import
+# Handoff: Fat Trainer — screens done and polished, next: deploy checks and deploy
 
 ## Where things stand
 - Repo `/home/thatguy/Projects/that-trainer`, branch `main`, pushed to `origin` (`github.com:SpyrosGeo/that-trainer`). Milestones 1 to 6 are done, plus a UI restyle, a UI/UX fix pass and a code review fix pass. 54 tests pass. User's rule: never commit unless explicitly asked.
@@ -8,11 +8,11 @@
 ## Artifacts (read these first, don't re-derive)
 - `GLOSSARY.md`: canonical domain language (Program, Workout, Rotation, Prescription, Rep Range, Superset, Exercise, Custom Exercise, Enrollment, Program Week, Phase, Deload, Session, Completed Session, Set, Load, RIR, Progression Hint, User). Use these terms exactly. Avoid "Day" for a Workout.
 - `docs/adr/0001-local-first-sync.md`: local-first storage, last-write-wins per Set.
-- `docs/adr/0002-pocketbase-backend.md`: PocketBase on a self-hosted Debian VM.
+- `docs/adr/0002-pocketbase-backend.md`: PocketBase on a self-hosted Debian VM, frontend on a Raspberry Pi.
 - `docs/PLAN.md`: build plan. Next session = Milestone 1 (Program data) then 2 (domain logic).
 
 ## Decisions NOT captured in the glossary or ADRs
-- Stack: React + TypeScript PWA (mobile-first, offline) talking to PocketBase. The VM's subdomain and TLS are already set up by the user.
+- Stack: React + TypeScript PWA (mobile-first, offline) talking to PocketBase. Hosting (decided 2026-12-12): nginx on a Raspberry Pi serves `web/dist/` over https and proxies `/api/` to PocketBase on the VM's internal IP; the user handles nginx, TLS and the machines. The browser never calls the internal IP (mixed content, unreachable off the LAN). `npm run build` now writes to `web/dist/`, not `pb/pb_public/`.
 - Auth: invite-only (admin creates Users in the PocketBase dashboard), email and password only (switched from Google OAuth plus email OTP, so the server holds no Gmail or Google secrets). The admin sets each password and resets forgotten ones in the dashboard.
 - v1 ships two Programs, a 3-day and a 4-day, each kept as a data file in the repo. The User picks one when starting an Enrollment. Switching Programs mid-run creates a new Enrollment that copies the old one's start date and Deload weeks, so the Program Week continues (no repeat of the weeks 1–2 Phase) and the Rotation restarts at the new Program's first Workout. Exercise history carries over because Exercises share stable ids across Programs. No program editor, no PDF import.
 - The 3-day Program is the improved version (Option A in `docs/research/exercise-routine.md`), not the PDF as written. The 4-day Program is Option B.
@@ -24,7 +24,7 @@
 - "Lat pulldown or pull-ups" is one Prescription with two alternative Exercises and separate histories. Pull-ups log added Load (0 = bodyweight).
 - Supersets are a display grouping only. No rest timer in v1.
 - Out of v1: cardio, nutrition, bodyweight, waist, photos, warm-up logging.
-- Backup: JSON export and import.
+- Backup: the daily `pb_data/` backup (Milestone 8). JSON export and import were dropped from v1 on 2026-12-12; add both together later, if ever.
 
 ## Milestone 1 done: Program data in `web/src/program/`
 Decisions made with the user while encoding it:
@@ -110,12 +110,12 @@ Two reviews of the whole codebase, each finding checked against the code. The li
 - Plain http on a LAN address is not a secure context: no wake lock, no service worker. For those, use `adb reverse tcp:5173 tcp:5173` and `http://localhost:5173` on Android, or HTTPS.
 
 ## Next session focus
-1. Before deploy: in the PocketBase admin turn on rate limits and set the trusted proxy header, turn on superuser MFA, and block or IP-restrict `/_/` at the reverse proxy. Admin creates each User with a strong unique password, `verified` on.
+1. Before deploy: in the PocketBase admin turn on rate limits and set the trusted proxy header, turn on superuser MFA, set the trusted proxy header to `X-Forwarded-For` (the Pi's nginx), and firewall the VM's port 8090 to the Pi and the admin's machine. Don't proxy `/_/` on the Pi; reach the admin on the LAN. Admin creates each User with a strong unique password, `verified` on.
 2. Untested: logging in from the phone.
 3. The manual check from Milestone 4: two browser profiles, and DevTools offline mode.
 4. Check the screens by hand on a phone, as none of the UI work has been seen rendered yet: the focus move after Log on iOS, logging drafts out of order, the Undo bar over the last card, the "N unsynced" flash after each save, the info popovers.
 5. Run `npm run dev` once so the token-duration migration applies to local data.
-6. Milestone 7: export and import.
+6. Milestone 8: deploy (Milestone 7, export and import, is dropped from v1).
 
 ## Suggested skills
 - `domain-modeling`: update `GLOSSARY.md` and ADRs as Exercise-level terms come up (e.g. compound vs isolation).

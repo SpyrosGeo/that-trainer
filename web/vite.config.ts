@@ -25,7 +25,7 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}', 'icon-192.png'], navigateFallbackDenylist: [/^\/api\//, /^\/_\//] },
     }),
   ],
-  // Same origin as production, where PocketBase serves the built app from pb_public/.
+  // Same origin as production, where nginx on the Pi serves dist/ and proxies /api to PocketBase on the VM.
   server: { proxy: { '/api': pocketbase, '/_': pocketbase } },
-  build: { outDir: '../pb/pb_public', emptyOutDir: true },
+  build: { outDir: 'dist', emptyOutDir: true },
 })
