@@ -1,5 +1,5 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: Console (deal 2/3, seed dark-utilitarian-strength-training-51f3·34a52ca4·2026-12-10·r0)
- * nav: wordmark top bar, a three-tab bar fixed to the bottom, hidden while a Session is open · signature: the Set ledger, Load and reps in the measured face beside last time in cool · states: loading, empty, in progress, complete, error · console: graphite
+ * nav: wordmark top bar, a four-tab bar fixed to the bottom, hidden while a Session is open · signature: the Set ledger, Load and reps in the measured face beside last time in cool · states: loading, empty, in progress, complete, error · console: graphite
  * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, an app shell has few free axes; the variety lives in the Set ledger, amber for what the User does and cool for what was recorded */
 /* Hallmark · waive 24b · .info margin is calc((18px - var(--control)) / 2) · the info mark keeps a 44px tap target without growing the ledger head or the meta line */
@@ -29,7 +29,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .screen { display: grid; gap: var(--space-lg); }
 
 .tabbar { position: fixed; inset-inline: 0; bottom: 0; z-index: var(--z-sticky-nav); display: flex; justify-content: center; background: var(--color-paper-3); border-top: var(--rule-hair) solid var(--color-rule); padding-bottom: env(safe-area-inset-bottom); }
-.tabbar > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: var(--measure); }
+.tabbar > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; max-width: var(--measure); }
 .tab { min-height: var(--tabbar); border: 0; background: none; color: var(--color-muted); font-weight: 500; font-size: var(--text-sm); cursor: pointer; white-space: nowrap; transition: color var(--dur-micro) var(--ease-out); }
 .tab:hover { color: var(--color-ink); }
 .tab[aria-current="page"] { color: var(--color-accent); }
@@ -98,6 +98,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .plan .chip { margin-top: var(--space-2xs); }
 .plan .name { display: flex; flex-direction: column; align-items: flex-start; }
 details > summary { min-height: var(--control); display: flex; align-items: center; cursor: pointer; color: var(--color-ink-2); font-weight: 500; }
+details > summary .chips { display: flex; gap: var(--space-2xs); }
 details > summary:focus-visible { outline-offset: -2px; border-radius: var(--radius-pill); }
 details > ul { display: grid; gap: var(--space-xs); padding-bottom: var(--space-sm); }
 details > ul > li { color: var(--color-muted); max-width: 60ch; }

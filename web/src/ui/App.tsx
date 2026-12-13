@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { db, pb, syncBacklog } from '../store'
 import { History } from './History'
 import { Login } from './Login'
+import { Program } from './Program'
 import { Session } from './Session'
 import { Settings } from './Settings'
 import { Today } from './Today'
@@ -32,6 +33,7 @@ export function App() {
 
 const tabs = [
   ['today', 'Today'],
+  ['program', 'Program'],
   ['history', 'History'],
   ['settings', 'Settings'],
 ] as const
@@ -85,6 +87,7 @@ function Home({ user, email }: { user: string; email: string }) {
         ) : (
           <>
             {tab === 'today' && <Today user={user} onOpenSession={openSession} />}
+            {tab === 'program' && <Program />}
             {tab === 'history' && <History onOpenSession={openSession} onToday={() => go('#today', false)} />}
             {tab === 'settings' && <Settings user={user} email={email} />}
           </>

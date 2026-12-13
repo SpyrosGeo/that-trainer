@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { currentEnrollment, proposedWorkout } from '../domain/enrollment'
-import { proposedSetCount } from '../domain/sets'
 import type { Enrollment } from '../domain/types'
 import { isDeload, programComplete, programWeek } from '../domain/week'
-import { deloadTriggers, exercises, programs } from '../program'
+import { deloadTriggers, programs } from '../program'
 import { db, live, newId, remove, save } from '../store'
 import { formatDate, today } from './date'
 import { Info } from './Info'
+import { Plan } from './Plan'
 import { useLive } from './useLive'
 
 /** Week N, the proposed Workout, the Deload switch, and the way into a Session. */
@@ -108,25 +108,7 @@ export function Today({ user, onOpenSession }: { user: string; onOpenSession: (i
           <h2>{workout.name}</h2>
           <small>Suggested {workout.suggestedWeekday}</small>
         </div>
-        <ul className="plan">
-          {workout.prescriptions.map((p, i) => {
-            // Alternatives can differ ("6-8 or 8-12"); equal ranges show once.
-            const ranges = [...new Set(p.exercises.map((e) => exercises[e].repRange.join('-')))].join(' or ')
-            // The second member of a Superset sits under the first without a rule between them.
-            const paired = !!p.superset && workout.prescriptions[i - 1]?.superset === p.superset
-            return (
-              <li key={p.id} className={paired ? 'paired' : undefined}>
-                <span className="name">
-                  {p.exercises.map((e) => exercises[e].name).join(' or ')}
-                  {p.superset && !paired && <span className="chip">Superset {p.superset}</span>}
-                </span>
-                <span className="measured target">
-                  {proposedSetCount(p, program.phases, week, deload)} × {ranges}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
+        <Plan workout={workout} phases={program.phases} week={week} deload={deload} />
         {!inProgress && (
           <button type="button" className="btn btn--primary btn--block" onClick={start}>
             Start {workout.name}
