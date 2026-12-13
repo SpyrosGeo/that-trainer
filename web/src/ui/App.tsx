@@ -87,7 +87,7 @@ function Home({ user, email }: { user: string; email: string }) {
         ) : (
           <>
             {tab === 'today' && <Today user={user} onOpenSession={openSession} />}
-            {tab === 'program' && <Program />}
+            {tab === 'program' && <Program onToday={() => go('#today', false)} />}
             {tab === 'history' && <History onOpenSession={openSession} onToday={() => go('#today', false)} />}
             {tab === 'settings' && <Settings user={user} email={email} />}
           </>

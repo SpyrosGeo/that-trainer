@@ -98,7 +98,18 @@ ul { margin: 0; padding: 0; list-style: none; }
 .plan .chip { margin-top: var(--space-2xs); }
 .plan .name { display: flex; flex-direction: column; align-items: flex-start; }
 details > summary { min-height: var(--control); display: flex; align-items: center; cursor: pointer; color: var(--color-ink-2); font-weight: 500; }
-details > summary .chips { display: flex; gap: var(--space-2xs); }
+details > summary::-webkit-details-marker { display: none; }
+/* Chevron: points right when closed, down when open */
+details > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-left: auto; margin-right: var(--space-2xs); border-right: 1.5px solid var(--color-muted); border-bottom: 1.5px solid var(--color-muted); transform: rotate(-45deg); transition: transform var(--dur-micro) var(--ease-out); }
+details[open] > summary::after { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { details > summary::after { transition: none; } }
+
+/* Program: the weeks as one list, each row opening onto its Workouts */
+.rows summary { gap: var(--space-sm); min-height: 56px; padding: var(--space-xs) var(--space-md); color: var(--color-ink); font-weight: 400; }
+.rows summary > .chips { display: flex; gap: var(--space-2xs); margin-left: auto; }
+.rows summary::after { margin-left: var(--space-xs); }
+.rows summary:hover { background: var(--color-rule); }
+.week-body { display: grid; gap: var(--space-md); padding: 0 var(--space-md) var(--space-md); }
 details > summary:focus-visible { outline-offset: -2px; border-radius: var(--radius-pill); }
 details > ul { display: grid; gap: var(--space-xs); padding-bottom: var(--space-sm); }
 details > ul > li { color: var(--color-muted); max-width: 60ch; }
