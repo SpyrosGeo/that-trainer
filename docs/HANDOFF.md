@@ -1,7 +1,8 @@
-# Handoff: Fat Trainer — backend deployed on the VM, next: admin settings, Pi frontend, phone checks
+# Handoff: Fat Trainer — deployed (VM backend, Pi frontend), next: install and phone checks
 
 ## Where things stand
-- Repo `/home/thatguy/Projects/that-trainer`, branch `main`, pushed to `origin` (`github.com:SpyrosGeo/that-trainer`). Milestones 1 to 6 are done, plus a UI restyle, a UI/UX fix pass and a code review fix pass. Milestone 7 is dropped from v1. Milestone 8 (deploy) is in progress: PocketBase runs on the VM. 54 tests pass. User's rule: never commit unless explicitly asked; the user commits straight to `main`.
+- Host names, addresses and domains are placeholders here (`<vm-ip>`, `<pi-host>`, `<app-domain>`): the repo is public. The real values are in `~/.ssh/config` and on the Pi.
+- Repo `that-trainer`, branch `main`, pushed to `origin` (`github.com:SpyrosGeo/that-trainer`). Milestones 1 to 6 are done, plus a UI restyle, a UI/UX fix pass and a code review fix pass. Milestone 7 is dropped from v1. Milestone 8 (deploy) is nearly done: PocketBase runs on the VM, the frontend on the Pi at the app's https domain. 55 tests pass. User's rule: never commit unless explicitly asked; the user commits straight to `main`.
 - A grilling + domain-modeling session settled the design. User answered "yes to all" in the final round, but never explicitly confirmed the closing summary. Treat the design as accepted unless they object.
 - Source guide: `~/Downloads/3_day_body_recomposition_program.pdf` (4 pages). Read it with the Read tool.
 
@@ -105,16 +106,17 @@ Two reviews of the whole codebase, each finding checked against the code. The li
 - Program Week is calendar-based, from the start date. To test Week 2+, move the start date back in Settings; finishing Workouts only advances the Rotation.
 - Left for later: query speed with years of history (live queries load every Set), and a 404-then-create per new record on push (`shortcut:` comment in `sync.ts`).
 
-## Milestone 8 in progress: deploy, 2026-12-12
-- The VM: Debian 12, x86_64, `192.168.88.64`, ssh alias `trainer-vm` in `~/.ssh/config` (key `~/.ssh/id_ed25519_bitbucket`, reused from Bitbucket). User `thatguy` has sudo with a password, so Claude can't run root steps there; the user runs them (`! <command>` in the session).
+## Milestone 8: deploy, 2026-12-12 and 13
+- The VM: Debian 12, x86_64, LAN address `<vm-ip>`, ssh alias `trainer-vm` in `~/.ssh/config`. User `thatguy` has sudo with a password, so Claude can't run root steps there; the user runs them (`! <command>` in the session).
 - The VM has no `curl`, `unzip`, `rsync` or Docker.
 - `deploy/deploy.sh [ssh-host]` (default `trainer-vm`), run from this machine: downloads and checksum-verifies the pinned binary locally, copies it with `pb_migrations/`, `pb_hooks/` and the unit over ssh, then one `sudo` step installs to `/opt/pocketbase`, creates the `pocketbase` system user, and enables and restarts the service. `pb_data/` is never touched; pending migrations apply on restart. Re-run it for each backend update.
 - `deploy/pocketbase.service`: `serve --http=0.0.0.0:8090 --automigrate=false` as user `pocketbase`, `ProtectSystem=strict`, writes only to `/opt/pocketbase/pb_data` (mode 700).
 - Checked after the deploy: `/api/health` answers, the service is active and enabled, password auth only, public sign-up refused (403), anonymous `sessions` list empty. Not checked: that `lww.pb.js` loaded (needs a logged-in write; `thatguy` can't read the journal without sudo).
-- The superuser exists (the user created it). Its email and password are the user's; never ask for them.
-- Admin settings for the dashboard (`http://192.168.88.64:8090/_/`), given to the user, not confirmed done: application URL = the Pi's https address, trusted proxy header `X-Forwarded-For`, rate limits on, auto backups with cron `0 3 * * *` keeping about 7 (built in; writes to `pb_data/backups` on the same disk, so copying them off the VM is open), superuser MFA last, then the two Users with `verified` on. The app uses no batch API.
-- Port 8090 is open to the whole LAN; no firewall installed on the VM yet.
-- The Pi: the user sets up nginx and TLS. Copy `web/dist/` (from `npm run build`) to its root with `try_files $uri /index.html`, and proxy `location /api/` to `http://192.168.88.64:8090` with `X-Forwarded-For`. Don't proxy `/_/`. No realtime/SSE is used, so no `proxy_buffering off` needed.
+- The superuser and the two Users exist (the user created them). Their emails and passwords are the user's; never ask for them.
+- Dashboard (`http://<vm-ip>:8090/_/`, LAN only; a browser on HTTPS-only mode can't open it): Settings → Application has the application name and URL, IP proxy headers, rate limiting and Superuser IPs. The user reported setting the URL, name, IP proxy header `X-Real-IP` (the Pi sets it to the real client IP) and rate limits. Not confirmed: auto backups (Settings → Backups, cron `0 3 * * *`, keep about 7; they land in `pb_data/backups` on the same disk, so copying them off the VM is open), superuser MFA, Superuser IPs (the LAN subnet, careful not to lock out). The app uses no batch API, so it stays off.
+- The Pi (`<pi-host>`, armv7l, ssh entry in `~/.ssh/config`; sudo needs the user's password): nginx 1.14, one file per subdomain in `/etc/nginx/sites-available/`, plain http on port 80, TLS ended by an upstream proxy (not on the Pi, managed by the user) that sets `X-Real-IP`. `/etc/nginx/sites-available/<app-domain>` (enabled) follows the pattern of the user's other sites: root `/var/www/html/fat-trainer`, `location /api/` proxied to `http://<vm-ip>:8090` with `X-Real-IP` and `X-Forwarded-For`, `sw.js` sent `no-cache`, `try_files $uri $uri/ /index.html`. `/_/` is not proxied (it serves the app's index). The file is not in the repo.
+- Frontend deploy, no sudo (`thatguy` owns `/var/www/html`): `cd web && npm run build && rsync -a --delete dist/ <pi-host>:/var/www/html/fat-trainer/`. Checked through the Pi with `Host: <app-domain>`: app, `/api/health`, auth-methods and `sw.js` all answer.
+- Bot check: the upstream proxy puts a challenge in front of every path (a 302 without its cookie) and can't be exempted. Handled as in `~/Projects/shopwith`, commit `ac38c37`: `store/botcheck.ts` sends SDK requests with `redirect: 'manual'`, so a redirect fails with status 0 (sync treats it as offline, records stay dirty) and reloads the page at most once a minute to pass the check. Before this, the SDK read the followed redirect's HTML as an empty success and `push` marked unsaved records synced. `vite.config.ts`: `useCredentials: true` (the manifest needs the cookie, or Chrome offers only a shortcut), `navigateFallback: null` with `NetworkFirst` for navigations (the challenge page must be able to show; cache only offline). Known limits: a reload mid-Session drops typed but unlogged values; background `sw.js` update checks may hit the challenge and wait for the next page load. Not tested against the real proxy.
 - A VM with 512 MB to 1 GB RAM and 1 vCPU is enough for two Users.
 
 ## Testing on a phone
@@ -122,13 +124,14 @@ Two reviews of the whole codebase, each finding checked against the code. The li
 - Plain http on a LAN address is not a secure context: no wake lock, no service worker. For those, use `adb reverse tcp:5173 tcp:5173` and `http://localhost:5173` on Android, or HTTPS.
 
 ## Next session focus
-1. Confirm the admin settings above are done, then firewall the VM's port 8090 to the Pi and the admin's machine.
-2. The Pi: nginx serving `web/dist/` and proxying `/api/`; then log in from the phone over https (untested).
-3. Check the LWW hook on the VM: log a Set, edit it on a second device, confirm the newer write wins.
-4. The manual check from Milestone 4: two browser profiles, and DevTools offline mode.
-5. Check the screens by hand on a phone, as none of the UI work has been seen rendered yet: the focus move after Log on iOS, logging drafts out of order, the Undo bar over the last card, the "N unsynced" flash after each save, the info popovers.
-6. Test one restore of a PocketBase backup, and decide where backups are copied off the VM.
-7. Run `npm run dev` once so the token-duration migration applies to local data.
+1. Install from Chrome: the fixed build is deployed, but the phone may still run the old service worker. Reload twice, or unregister it in DevTools → Application → Service workers (not "Clear site data" while anything is unsynced). DevTools → Application → Manifest names any remaining install blocker.
+2. Log in from the phone over https and log a Set; watch for the bot-check reload and that the Set syncs.
+3. Confirm the remaining dashboard settings (backups, MFA, Superuser IPs), then limit the VM's port 8090 to the Pi and the admin's machine.
+4. Check the LWW hook on the VM: log a Set, edit it on a second device, confirm the newer write wins.
+5. The manual check from Milestone 4: two browser profiles, and DevTools offline mode.
+6. Check the screens by hand on a phone, as none of the UI work has been seen rendered yet: the focus move after Log on iOS, logging drafts out of order, the Undo bar over the last card, the "N unsynced" flash after each save, the info popovers.
+7. Test one restore of a PocketBase backup, and decide where backups are copied off the VM.
+8. Run `npm run dev` once so the token-duration migration applies to local data.
 
 ## Suggested skills
 - `domain-modeling`: update `GLOSSARY.md` and ADRs as Exercise-level terms come up (e.g. compound vs isolation).
