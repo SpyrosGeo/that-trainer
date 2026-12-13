@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ClientResponseError } from 'pocketbase'
-import { pb } from '../store'
+import { BotCheckError, pb } from '../store'
 
 /** Email and password. Sign-up is off: the admin creates Users and sets their passwords. */
 export function Login() {
@@ -19,11 +19,13 @@ export function Login() {
       console.warn(err)
       const status = err instanceof ClientResponseError ? err.status : 0
       setError(
-        status === 400
-          ? 'Wrong email or password.'
-          : status === 429
-            ? 'Too many attempts. Wait a minute and try again.'
-            : 'Cannot reach the server. Check your connection.',
+        err instanceof ClientResponseError && err.originalError instanceof BotCheckError
+          ? 'Passing the browser check. If the page does not reload, reload it and sign in again.'
+          : status === 400
+            ? 'Wrong email or password.'
+            : status === 429
+              ? 'Too many attempts. Wait a minute and try again.'
+              : 'Cannot reach the server. Check your connection.',
       )
     } finally {
       setBusy(false)
