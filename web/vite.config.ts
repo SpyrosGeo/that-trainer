@@ -22,7 +22,27 @@ export default defineConfig({
           { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}', 'icon-192.png'], navigateFallbackDenylist: [/^\/api\//, /^\/_\//] },
+      // The manifest is fetched without cookies by default, so the upstream bot check would 302 it
+      // even after the browser passed the challenge.
+      useCredentials: true,
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,woff2}', 'icon-192.png'],
+        // Navigations hit the network first: serving the cached shell would hide the bot-check page,
+        // and every /api call would then get its 302. The cache only answers offline.
+        navigateFallback: null,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request, url }) => request.mode === 'navigate' && !url.pathname.startsWith('/api') && !url.pathname.startsWith('/_'),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'pages',
+              // Only real pages: never store the redirect to the bot check.
+              cacheableResponse: { statuses: [200] },
+              precacheFallback: { fallbackURL: 'index.html' },
+            },
+          },
+        ],
+      },
     }),
   ],
   // Same origin as production, where nginx on the Pi serves dist/ and proxies /api to PocketBase on the VM.
